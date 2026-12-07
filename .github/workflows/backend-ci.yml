@@ -1,0 +1,64 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+jobs:
+  api-smoke-test:
+    name: API Routes & Health Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & Build
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Start server & verify API routes
+        run: |
+          npx next start -p 3000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          # Verify core routes return HTTP 200
+          for route in "/" "/products" "/products/acc-gemini-pro" "/sharing" "/checkout" "/account" "/admin" "/support"; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:3000${route}")
+            echo "GET ${route} -> ${STATUS}"
+            test "$STATUS" -eq 200
+          done
+
+          # Verify AI Support API handles pricing inquiry
+          PRICE_RES=$(curl -sf -X POST http://localhost:3000/api/support-chat \
+            -H "Content-Type: application/json" \
+            -d '{"message":"Xem bảng giá chi tiết"}')
+          echo "AI Pricing Response: $PRICE_RES"
+          echo "$PRICE_RES" | grep -q "29.000"
+
+          # Verify AI Support API escalates unresolved / incident message to human CSKH
+          HANDOFF_RES=$(curl -sf -X POST http://localhost:3000/api/support-chat \
+            -H "Content-Type: application/json" \
+            -d '{"message":"Mình chuyển khoản rồi mà chưa nhận được gói"}')
+          echo "AI Handoff Response: $HANDOFF_RES"
+          echo "$HANDOFF_RES" | grep -q '"needsHuman":true'
