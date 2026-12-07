@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  /* Obsidian Tech Brand Primary & Accents (Adapted from RENTALMANAGEMENT design token system) */
+  --color-brand-primary: #00d4ff;
+  --color-brand-primary-hover: #00b8e6;
+  --color-brand-accent: #38bdf8;
+  --color-brand-tint: rgba(0, 212, 255, 0.12);
+
+  /* Surface & Background Neutrals (Matte Obsidian & Carbon) */
+  --color-surface-bg: #06070a;
+  --color-surface-elevated: #0b0e14;
+  --color-surface-card: #11141c;
+  --color-surface-card-hover: #171b26;
+  --color-surface-muted: #0e1118;
+  --color-border-subtle: #1e2433;
+  --color-border-strong: #2d364c;
+
+  /* Typography & Content Colors */
+  --color-text-primary: #f4f7fb;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #8b97ae;
+  --color-text-subtle: #647087;
+  --color-text-on-primary: #031018;
+
+  /* Status Badges & Indicators */
+  --color-status-success: #10b981;
+  --color-status-success-bg: rgba(16, 185, 129, 0.14);
+  --color-status-warning: #f59e0b;
+  --color-status-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-status-error: #f43f5e;
+  --color-status-error-bg: rgba(244, 63, 94, 0.14);
+  --color-status-info: #38bdf8;
+  --color-status-info-bg: rgba(56, 189, 248, 0.14);
+
+  /* Font Stacks */
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii Tokens */
+  --radius-checkbox: 4px;
+  --radius-button: 8px;
+  --radius-input: 8px;
+  --radius-badge: 12px;
+  --radius-card: 12px;
+  --radius-modal: 16px;
+  --radius-pill: 100px;
+}
+
+:root {
+  color-scheme: dark;
+  --background: #06070a;
+  --foreground: #f4f7fb;
+}
+
+body {
+  background-color: var(--color-surface-bg, #06070a);
+  color: var(--color-text-primary, #f4f7fb);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle tech grid backdrop utility */
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-tech-glow {
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 0%,
+    rgba(0, 212, 255, 0.12),
+    rgba(56, 189, 248, 0.03) 45%,
+    transparent 75%
+  );
+}
+
+/* Custom Dark Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #06070a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232a3b;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4663;
+}
+
+/* Hide native password reveal icon */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/* Dark native select options */
+select option {
+  background-color: #11141c;
+  color: #f4f7fb;
+}

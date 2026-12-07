@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <radialGradient id="gGlow1" cx="50%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.42"/>
+      <stop offset="45%" stop-color="#00d4ff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06070a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gGlow2" cx="78%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#06070a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="geminiEmerald" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="40%" stop-color="#00d4ff"/>
+      <stop offset="80%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <filter id="glow2" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid2" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Obsidian Canvas -->
+  <rect width="800" height="500" fill="#070a0f"/>
+  <rect width="800" height="500" fill="url(#grid2)"/>
+  <rect width="800" height="500" fill="url(#gGlow1)"/>
+  <rect width="800" height="500" fill="url(#gGlow2)"/>
+
+  <!-- Top luminous border -->
+  <rect x="0" y="0" width="800" height="3" fill="url(#geminiEmerald)" opacity="0.85"/>
+
+  <!-- Geometric Tech Frame -->
+  <rect x="242" y="96" width="316" height="202" rx="28" fill="#0a0f18" fill-opacity="0.6" stroke="url(#geminiEmerald)" stroke-opacity="0.3" stroke-width="1.2"/>
+
+  <!-- Central Glass Pedestal -->
+  <rect x="332" y="130" width="136" height="136" rx="34" fill="#0b111b" fill-opacity="0.95" stroke="url(#geminiEmerald)" stroke-width="1.8"/>
+
+  <!-- Iconic Google Gemini 4-Point Sparkle Star -->
+  <path
+    d="M400 150 C403 180 418 195 448 198 C418 201 403 216 400 246 C397 216 382 201 352 198 C382 195 397 180 400 150 Z"
+    fill="url(#geminiEmerald)"
+    filter="url(#glow2)"
+  />
+
+  <!-- Gmail Envelope Badge (Bottom-right of pedestal) -->
+  <g transform="translate(442, 224)">
+    <rect x="0" y="0" width="56" height="44" rx="12" fill="#0d1422" stroke="#10b981" stroke-width="1.6"/>
+    <path d="M12 14 L28 25 L44 14" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="12" y="13" width="32" height="20" rx="3" stroke="#34d399" stroke-width="1.6" fill="none"/>
+  </g>
+
+  <!-- Secondary Sparkle -->
+  <path
+    d="M312 142 C313 151 318 156 327 157 C318 158 313 163 312 172 C311 163 306 158 297 157 C306 156 311 151 312 142 Z"
+    fill="#6ee7b7"
+    opacity="0.9"
+  />
+
+  <!-- Wordmark -->
+  <text x="400" y="352" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="42" font-weight="800" letter-spacing="-0.8">
+    Gemini <tspan fill="url(#geminiEmerald)">Pro</tspan>
+  </text>
+</svg>

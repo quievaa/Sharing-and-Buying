@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <radialGradient id="bgGlow1" cx="50%" cy="44%" r="60%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#00d4ff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#06070a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bgGlow2" cx="22%" cy="22%" r="45%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06070a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="geminiStar" x1="20%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="35%" stop-color="#38bdf8"/>
+      <stop offset="70%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="starGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Obsidian Canvas -->
+  <rect width="800" height="500" fill="#07090e"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <rect width="800" height="500" fill="url(#bgGlow1)"/>
+  <rect width="800" height="500" fill="url(#bgGlow2)"/>
+
+  <!-- Top luminous border -->
+  <rect x="0" y="0" width="800" height="3" fill="url(#geminiStar)" opacity="0.8"/>
+
+  <!-- Orbital Tech Rings (Family Ecosystem) -->
+  <circle cx="400" cy="222" r="142" stroke="url(#ringGrad)" stroke-width="1.2" stroke-dasharray="6 8"/>
+  <circle cx="400" cy="222" r="98" stroke="url(#ringGrad)" stroke-width="1" opacity="0.65"/>
+
+  <!-- Orbiting Family Member Nodes -->
+  <g opacity="0.9">
+    <circle cx="264" cy="182" r="16" fill="#0d111a" stroke="#38bdf8" stroke-width="1.5"/>
+    <circle cx="264" cy="179" r="4" fill="#38bdf8"/>
+    <path d="M257 189 C257 185 271 185 271 189" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+
+    <circle cx="536" cy="182" r="16" fill="#0d111a" stroke="#8b5cf6" stroke-width="1.5"/>
+    <circle cx="536" cy="179" r="4" fill="#a78bfa"/>
+    <path d="M529 189 C529 185 543 185 543 189" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"/>
+
+    <circle cx="400" cy="80" r="16" fill="#0d111a" stroke="#00d4ff" stroke-width="1.5"/>
+    <circle cx="400" cy="77" r="4" fill="#00d4ff"/>
+    <path d="M393 87 C393 83 407 83 407 87" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Central Glass Pedestal -->
+  <rect x="332" y="154" width="136" height="136" rx="34" fill="#0c1018" fill-opacity="0.92" stroke="url(#geminiStar)" stroke-width="1.8"/>
+
+  <!-- Iconic Google Gemini 4-Point Sparkle Star -->
+  <path
+    d="M400 174 C403 204 418 219 448 222 C418 225 403 240 400 270 C397 240 382 225 352 222 C382 219 397 204 400 174 Z"
+    fill="url(#geminiStar)"
+    filter="url(#starGlow)"
+  />
+  <!-- Secondary Mini Sparkle -->
+  <path
+    d="M446 172 C447 182 452 187 462 188 C452 189 447 194 446 204 C445 194 440 189 430 188 C440 187 445 182 446 172 Z"
+    fill="#a5f3fc"
+    opacity="0.9"
+  />
+
+  <!-- Wordmark -->
+  <text x="400" y="352" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="42" font-weight="800" letter-spacing="-0.8">
+    Gemini <tspan fill="url(#geminiStar)">Pro</tspan>
+  </text>
+</svg>
