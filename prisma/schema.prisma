@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id
+  fullName       String
+  email          String   @unique
+  passwordHash   String
+  telegramHandle String
+  role           String   @default("CUSTOMER") // CUSTOMER | ADMIN
+  avatarInitials String
+  memberTier     String   @default("VIP") // PRO | VIP | ADMIN
+  walletBalance  Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  orders Order[]
+}
+
+model Product {
+  id                   String   @id
+  slug                 String   @unique
+  name                 String
+  provider             String
+  brandCode            String
+  accentHex            String
+  image                String?
+  category             String
+  categoryLabel        String
+  accountType          String
+  deliveryMode         String
+  price                Int
+  originalPrice        Int?
+  stock                Int      @default(0)
+  soldCount            Int      @default(0)
+  rating               Float    @default(0)
+  reviewCount          Int      @default(0)
+  badge                String?
+  isFeatured           Boolean  @default(false)
+  isFlashSale          Boolean  @default(false)
+  requiresUpgradeEmail Boolean  @default(false)
+  hasWarranty          Boolean  @default(true)
+  shortDesc            String
+  description          String
+  highlightPerksJson   String   @default("[]")
+  featuresJson         String   @default("[]")
+  warrantyNote         String
+  rulesJson            String   @default("[]")
+  tagsJson             String   @default("[]")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  variants ProductVariant[]
+  reviews  ProductReview[]
+}
+
+model ProductVariant {
+  id                   String  @id
+  productId            String
+  sortOrder            Int     @default(0)
+  label                String
+  durationLabel        String?
+  months               Int
+  price                Int
+  originalPrice        Int?
+  saveBadge            String?
+  planType             String?
+  planLabel            String?
+  hasWarranty          Boolean @default(true)
+  requiresUpgradeEmail Boolean @default(false)
+  deliveryMode         String?
+  image                String?
+  warrantyNote         String?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductReview {
+  id               String   @id
+  productId        String
+  author           String
+  role             String
+  rating           Int
+  date             String
+  comment          String
+  verifiedPurchase Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model GmailStock {
+  id            String  @id
+  email         String
+  password      String
+  note          String?
+  status        String  @default("AVAILABLE") // AVAILABLE | SOLD
+  addedAt       String
+  soldToOrderId String?
+  soldAt        String?
+
+  @@index([status])
+}
+
+model SharingPool {
+  id            String   @id
+  productId     String
+  serviceName   String
+  brandCode     String
+  accentHex     String
+  image         String?
+  category      String
+  planName      String
+  durationLabel String
+  pricePerSlot  Int
+  retailPrice   Int
+  totalSlots    Int
+  filledSlots   Int      @default(0)
+  hostName      String
+  hostVerified  Boolean  @default(true)
+  renewalDate   String
+  rulesJson     String   @default("[]")
+  createdAt     DateTime @default(now())
+}
+
+model Order {
+  id              String   @id
+  userId          String?
+  createdAt       String
+  status          String   @default("DELIVERED") // PENDING | PROCESSING | DELIVERED | WARRANTY | CANCELLED
+  subtotal        Int
+  discount        Int      @default(0)
+  total           Int
+  paymentMethod   String
+  deliveryEmail   String
+  contactTelegram String
+  note            String?
+  promoCode       String?
+
+  user        User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items       OrderItem[]
+  credentials DeliveredCredential[]
+
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  productId     String
+  productName   String
+  brandCode     String
+  accentHex     String
+  variantLabel  String
+  unitPrice     Int
+  quantity      Int
+  upgradeEmail  String?
+  planType      String?
+  hasWarranty   Boolean @default(true)
+  sharingPoolId String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model DeliveredCredential {
+  id             String  @id
+  orderId        String
+  productId      String
+  productName    String
+  brandCode      String
+  accentHex      String
+  variantLabel   String
+  accountType    String
+  loginEmail     String
+  loginPassword  String?
+  profilePin     String?
+  activationNote String
+  activatedAt    String
+  expiresAt      String
+  hasWarranty    Boolean @default(true)
+  status         String  @default("ACTIVE") // ACTIVE | WARRANTY_REQUESTED
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model SupportTicket {
+  id               String @id
+  createdAt        String
+  customerName     String
+  customerTelegram String
+  orderCode        String?
+  reason           String
+  status           String @default("IN_PROGRESS") // WAITING_STAFF | IN_PROGRESS | RESOLVED
+
+  messages SupportMessage[]
+
+  @@index([createdAt])
+}
+
+model SupportMessage {
+  id             String  @id
+  ticketId       String
+  sender         String // USER | AI | STAFF | SYSTEM
+  senderName     String
+  text           String
+  timestamp      String
+  suggestHandoff Boolean @default(false)
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}

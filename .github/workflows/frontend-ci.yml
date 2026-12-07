@@ -24,8 +24,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate Prisma Client & sync SQLite DB
+        env:
+          DATABASE_URL: "file:./dev.db"
+        run: |
+          npx prisma generate
+          npx prisma db push
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
       - name: Build production bundle
+        env:
+          DATABASE_URL: "file:./dev.db"
         run: npm run build
