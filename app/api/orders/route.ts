@@ -12,6 +12,31 @@ import type { AccountPlanType, OrderItem } from "@/types/store";
 
 export const dynamic = "force-dynamic";
 
+function extractLeadingNumberBefore(
+  text: string,
+  keyword: string
+): number | null {
+  const idx = text.indexOf(keyword);
+  if (idx <= 0) return null;
+  let end = idx - 1;
+  while (end >= 0 && text[end] === " ") end -= 1;
+  let start = end;
+  while (start >= 0 && text[start] >= "0" && text[start] <= "9") start -= 1;
+  const digits = text.slice(start + 1, end + 1);
+  if (!digits) return null;
+  const parsed = Number.parseInt(digits, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function parseDurationMonths(label: string): number {
+  const normalized = String(label || "").slice(0, 120).toLowerCase();
+  const years = extractLeadingNumberBefore(normalized, "năm");
+  if (years) return Math.min(years, 10) * 12;
+  const months = extractLeadingNumberBefore(normalized, "tháng");
+  if (months) return Math.min(months, 120);
+  return 1;
+}
+
 interface CreateOrderPayload {
   items: (OrderItem & { sharingPoolId?: string })[];
   subtotal: number;
@@ -138,13 +163,7 @@ export async function POST(request: Request) {
       for (const item of payload.items) {
         const prod = productMap.get(item.productId);
         const expires = new Date(now);
-        const monthsMatch = item.variantLabel.match(/(\d+)\s*Tháng/i);
-        const yearsMatch = item.variantLabel.match(/(\d+)\s*Năm/i);
-        const addMonths = yearsMatch
-          ? Number(yearsMatch[1]) * 12
-          : monthsMatch
-          ? Number(monthsMatch[1])
-          : 1;
+        const addMonths = parseDurationMonths(item.variantLabel);
         expires.setMonth(expires.getMonth() + addMonths);
 
         const resolvedPlanType: AccountPlanType =
