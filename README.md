@@ -1,6 +1,4 @@
-﻿# KT Store — Sharing & Buying Digital Accounts
-
-Website mua bán & chia sẻ slot tài khoản công nghệ bản quyền (AI, Streaming, Design, Dev/Cloud, VPN, Học tập) với giao diện đen Obsidian (`#06070a` / `#11141c` + `#00d4ff`), xây dựng theo kiến trúc Next.js + Tailwind CSS v4 từ dự án **RENTALMANAGEMENT**.
+﻿# KT Store — Sharing & Buying Digital Accounts.
 
 ## Tính năng nổi bật
 - **Trang chủ 9 phân khu (`/`)**: Hero Spotlight + thanh tìm kiếm 4 cột theo dịch vụ / danh mục / hình thức tài khoản, danh sách tài khoản bán chạy, nhóm theo nhu cầu, quy trình nhận tự động 3 bước, nhóm mua chung (Sharing Pool), cam kết bảo hành Full Time & FAQ.
