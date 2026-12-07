@@ -19,6 +19,13 @@ npm-debug.log*
 
 # env files
 .env*
+!.env.example
+
+# local SQLite databases
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
 
 # typescript
 *.tsbuildinfo

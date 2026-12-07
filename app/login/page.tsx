@@ -14,11 +14,20 @@ export default function LoginPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
-    loginUser(email.trim(), undefined, "ADMIN");
+    if (!email.trim() || !password) return;
+    setError(null);
+    setSubmitting(true);
+    const res = await loginUser(email.trim(), password);
+    setSubmitting(false);
+    if (!res.ok) {
+      setError(res.error || "Đăng nhập thất bại.");
+      return;
+    }
     router.push("/account?tab=vault");
   }
 
@@ -95,14 +104,21 @@ export default function LoginPage() {
               }
             />
 
+            {error && (
+              <div className="p-3 rounded-[8px] bg-rose-500/12 border border-rose-500/30 text-[12px] text-rose-300">
+                {error}
+              </div>
+            )}
+
             <Button
               type="submit"
               variant="primary"
               size="lg"
+              disabled={submitting}
               className="w-full"
               rightIcon={<ArrowRight className="size-4" />}
             >
-              Đăng nhập vào KT
+              {submitting ? "Đang xác thực..." : "Đăng nhập vào KT"}
             </Button>
           </form>
 

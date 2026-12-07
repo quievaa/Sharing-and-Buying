@@ -48,6 +48,7 @@ export default function CheckoutPage() {
   const [promoInput, setPromoInput] = React.useState("");
   const [appliedPromo, setAppliedPromo] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<{
     order: Order;
     credentials: DeliveredCredential[];
@@ -86,8 +87,9 @@ export default function CheckoutPage() {
     pushToast({ title: `Đã sao chép ${label}`, variant: "info" });
   }
 
-  function handleSubmitOrder(e: React.FormEvent) {
+  async function handleSubmitOrder(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
 
     if (!deliveryEmail.trim() || !contactTelegram.trim()) {
@@ -130,7 +132,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    const placed = placeOrder({
+    setSubmitting(true);
+    const placed = await placeOrder({
       items: orderItems,
       subtotal: cartSubtotal,
       discount,
@@ -141,8 +144,11 @@ export default function CheckoutPage() {
       note: note.trim() || undefined,
       promoCode: appliedPromo ?? undefined,
     });
+    setSubmitting(false);
 
-    setResult(placed);
+    if (placed) {
+      setResult(placed);
+    }
   }
 
   if (result) {
@@ -501,10 +507,11 @@ export default function CheckoutPage() {
               type="submit"
               variant="primary"
               size="lg"
+              disabled={submitting}
               className="w-full"
               rightIcon={<ArrowRight className="size-4.5" />}
             >
-              Thanh toán & Nhận tài khoản ngay
+              {submitting ? "Đang xử lý đơn hàng..." : "Thanh toán & Nhận tài khoản ngay"}
             </Button>
 
             <div className="flex items-center justify-center gap-2 text-[11px] text-[#8b97ae]">

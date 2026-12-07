@@ -196,7 +196,7 @@ export function FloatingSupportChat() {
     }
   }
 
-  function handleConfirmHandoff(e: React.FormEvent) {
+  async function handleConfirmHandoff(e: React.FormEvent) {
     e.preventDefault();
     const name = customerName.trim() || "Khách hàng KT";
     const tg = customerTelegram.trim() || "Chưa cung cấp";
@@ -211,7 +211,7 @@ export function FloatingSupportChat() {
       timestamp: new Date().toISOString(),
     };
 
-    const ticket = createSupportTicket({
+    const ticket = await createSupportTicket({
       customerName: name,
       customerTelegram: tg,
       orderCode: orderCode.trim() || undefined,
@@ -219,8 +219,10 @@ export function FloatingSupportChat() {
       messages: [...aiMessages, systemBridge],
     });
 
-    setActiveTicketId(ticket.id);
-    setHandoffFormOpen(false);
+    if (ticket) {
+      setActiveTicketId(ticket.id);
+      setHandoffFormOpen(false);
+    }
   }
 
   function handleResetSession() {

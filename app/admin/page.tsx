@@ -219,9 +219,9 @@ export default function AdminDashboardPage() {
     setAddModalOpen(false);
   }
 
-  function handleImportGmails(e: React.FormEvent) {
+  async function handleImportGmails(e: React.FormEvent) {
     e.preventDefault();
-    const added = importGmailStock(bulkGmailInput);
+    const added = await importGmailStock(bulkGmailInput);
     if (added > 0) setBulkGmailInput("");
   }
 

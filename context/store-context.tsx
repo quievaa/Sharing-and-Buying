@@ -15,24 +15,24 @@ import type {
   GmailStockItem,
   ProductReview,
 } from "@/types/store";
-import {
-  INITIAL_ACCOUNTS,
-  INITIAL_SHARING_POOLS,
-  INITIAL_ORDERS,
-  INITIAL_VAULT,
-} from "@/data/accounts";
+import { INITIAL_ACCOUNTS } from "@/data/accounts";
 
-const STORAGE_KEYS = {
-  CART: "kt_cart_v1",
-  WISHLIST: "kt_wishlist_v1",
-  ORDERS: "kt_orders_v1",
-  VAULT: "kt_credentials_v1",
-  PRODUCTS: "kt_accounts_v1",
-  POOLS: "kt_pools_v1",
-  USER: "kt_user_v1",
-  TICKETS: "kt_tickets_v1",
-  GMAIL_STOCK: "kt_gmail_stock_v1",
+// Only lightweight client UI session data stays in localStorage;
+// all catalog, stock, orders, vault, reviews, pools, tickets & users live in SQLite via Prisma APIs.
+const CLIENT_SESSION_KEYS = {
+  CART: "kt_cart_v2",
+  WISHLIST: "kt_wishlist_v2",
+  USER: "kt_user_v2",
 };
+
+interface BootstrapPayload {
+  products: DigitalProduct[];
+  sharingPools: SharingPool[];
+  orders: Order[];
+  vault: DeliveredCredential[];
+  gmailStock: GmailStockItem[];
+  supportTickets: SupportTicket[];
+}
 
 interface StoreContextValue {
   products: DigitalProduct[];
@@ -42,6 +42,8 @@ interface StoreContextValue {
   orders: Order[];
   vault: DeliveredCredential[];
   currentUser: StoreUser | null;
+  dbLoading: boolean;
+  refreshStore: () => Promise<void>;
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   toasts: ToastMessage[];
@@ -73,11 +75,11 @@ interface StoreContextValue {
 
   // Sharing pools
   joinSharingPool: (poolId: string) => void;
-  addSharingPool: (pool: Omit<SharingPool, "id">) => void;
-  deleteSharingPool: (poolId: string) => void;
+  addSharingPool: (pool: Omit<SharingPool, "id">) => Promise<void>;
+  deleteSharingPool: (poolId: string) => Promise<void>;
 
-  // Reset all data to empty
-  resetAllData: () => void;
+  // Reset all DB data to clean zero state
+  resetAllData: () => Promise<void>;
 
   // Wishlist
   toggleWishlist: (productId: string) => void;
@@ -85,9 +87,9 @@ interface StoreContextValue {
   // Orders & Vault
   placeOrder: (
     payload: Omit<Order, "id" | "createdAt" | "status">
-  ) => { order: Order; credentials: DeliveredCredential[] };
-  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
-  requestWarranty: (credentialId: string) => void;
+  ) => Promise<{ order: Order; credentials: DeliveredCredential[] } | null>;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  requestWarranty: (credentialId: string) => Promise<void>;
 
   // Admin inventory management
   addProduct: (
@@ -95,21 +97,24 @@ interface StoreContextValue {
       DigitalProduct,
       "id" | "reviews" | "rating" | "reviewCount" | "soldCount"
     >
-  ) => void;
-  updateProduct: (productId: string, updated: Partial<DigitalProduct>) => void;
-  updateProductStock: (productId: string, stock: number) => void;
-  deleteProduct: (productId: string) => void;
+  ) => Promise<void>;
+  updateProduct: (
+    productId: string,
+    updated: Partial<DigitalProduct>
+  ) => Promise<void>;
+  updateProductStock: (productId: string, stock: number) => Promise<void>;
+  deleteProduct: (productId: string) => Promise<void>;
 
   // Real Gmail Stock Pool (email|password)
   gmailStock: GmailStockItem[];
-  importGmailStock: (rawLines: string) => number;
-  deleteGmailStockItem: (id: string) => void;
+  importGmailStock: (rawLines: string) => Promise<number>;
+  deleteGmailStockItem: (id: string) => Promise<void>;
 
   // Customer Reviews
   addProductReview: (
     productId: string,
     review: Omit<ProductReview, "id" | "date">
-  ) => void;
+  ) => Promise<void>;
 
   // AI -> Human Support Tickets
   supportTickets: SupportTicket[];
@@ -119,19 +124,24 @@ interface StoreContextValue {
     orderCode?: string;
     reason: string;
     messages: SupportMessage[];
-  }) => SupportTicket;
+  }) => Promise<SupportTicket | null>;
   appendTicketMessage: (
     ticketId: string,
     message: Omit<SupportMessage, "id" | "timestamp">
-  ) => void;
-  resolveSupportTicket: (ticketId: string) => void;
+  ) => Promise<void>;
+  resolveSupportTicket: (ticketId: string) => Promise<void>;
 
-  // Auth
+  // Auth (real bcrypt + SQLite User table)
   loginUser: (
     email: string,
-    fullName?: string,
-    role?: "CUSTOMER" | "ADMIN"
-  ) => void;
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  registerUser: (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    telegramHandle?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   logoutUser: () => void;
 }
 
@@ -140,14 +150,11 @@ const StoreContext = React.createContext<StoreContextValue | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] =
     React.useState<DigitalProduct[]>(INITIAL_ACCOUNTS);
-  const [sharingPools, setSharingPools] = React.useState<SharingPool[]>(
-    INITIAL_SHARING_POOLS
-  );
+  const [sharingPools, setSharingPools] = React.useState<SharingPool[]>([]);
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [wishlist, setWishlist] = React.useState<string[]>([]);
-  const [orders, setOrders] = React.useState<Order[]>(INITIAL_ORDERS);
-  const [vault, setVault] =
-    React.useState<DeliveredCredential[]>(INITIAL_VAULT);
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [vault, setVault] = React.useState<DeliveredCredential[]>([]);
   const [currentUser, setCurrentUser] = React.useState<StoreUser | null>(null);
   const [cartOpen, setCartOpen] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
@@ -155,76 +162,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
   const [gmailStock, setGmailStock] = React.useState<GmailStockItem[]>([]);
-  const [hydrated, setHydrated] = React.useState(false);
-
-  React.useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
-      if (savedCart) setCart(JSON.parse(savedCart));
-
-      const savedWishlist = localStorage.getItem(STORAGE_KEYS.WISHLIST);
-      if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
-
-      const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
-      if (savedOrders) setOrders(JSON.parse(savedOrders));
-
-      const savedVault = localStorage.getItem(STORAGE_KEYS.VAULT);
-      if (savedVault) setVault(JSON.parse(savedVault));
-
-      const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-      if (savedProducts) {
-        const parsed = JSON.parse(savedProducts) as DigitalProduct[];
-        if (Array.isArray(parsed)) setProducts(parsed);
-      }
-
-      const savedPools = localStorage.getItem(STORAGE_KEYS.POOLS);
-      if (savedPools) {
-        const parsed = JSON.parse(savedPools) as SharingPool[];
-        if (Array.isArray(parsed)) setSharingPools(parsed);
-      }
-
-      const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
-      if (savedUser !== null) {
-        setCurrentUser(savedUser === "null" ? null : JSON.parse(savedUser));
-      }
-
-      const savedTickets = localStorage.getItem(STORAGE_KEYS.TICKETS);
-      if (savedTickets) setSupportTickets(JSON.parse(savedTickets));
-
-      const savedGmailStock = localStorage.getItem(STORAGE_KEYS.GMAIL_STOCK);
-      if (savedGmailStock) setGmailStock(JSON.parse(savedGmailStock));
-    } catch {
-      // ignore storage issues
-    } finally {
-      setHydrated(true);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
-      localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlist));
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
-      localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(vault));
-      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
-      localStorage.setItem(STORAGE_KEYS.POOLS, JSON.stringify(sharingPools));
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
-      localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(supportTickets));
-      localStorage.setItem(STORAGE_KEYS.GMAIL_STOCK, JSON.stringify(gmailStock));
-    } catch {}
-  }, [
-    cart,
-    wishlist,
-    orders,
-    vault,
-    products,
-    sharingPools,
-    currentUser,
-    supportTickets,
-    gmailStock,
-    hydrated,
-  ]);
+  const [dbLoading, setDbLoading] = React.useState(true);
+  const [sessionHydrated, setSessionHydrated] = React.useState(false);
 
   const dismissToast = React.useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -237,6 +176,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3400);
   }, []);
+
+  const refreshStore = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/bootstrap", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as BootstrapPayload;
+      if (Array.isArray(data.products)) setProducts(data.products);
+      if (Array.isArray(data.sharingPools)) setSharingPools(data.sharingPools);
+      if (Array.isArray(data.orders)) setOrders(data.orders);
+      if (Array.isArray(data.vault)) setVault(data.vault);
+      if (Array.isArray(data.gmailStock)) setGmailStock(data.gmailStock);
+      if (Array.isArray(data.supportTickets)) {
+        setSupportTickets(data.supportTickets);
+      }
+    } catch {
+      // keep fallback state if offline
+    } finally {
+      setDbLoading(false);
+    }
+  }, []);
+
+  // Load lightweight client session (cart/wishlist/user) + authoritative SQLite DB on mount
+  React.useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem(CLIENT_SESSION_KEYS.CART);
+      if (savedCart) setCart(JSON.parse(savedCart));
+
+      const savedWishlist = localStorage.getItem(CLIENT_SESSION_KEYS.WISHLIST);
+      if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+
+      const savedUser = localStorage.getItem(CLIENT_SESSION_KEYS.USER);
+      if (savedUser !== null) {
+        setCurrentUser(savedUser === "null" ? null : JSON.parse(savedUser));
+      }
+    } catch {
+      // ignore storage issues
+    } finally {
+      setSessionHydrated(true);
+    }
+
+    void refreshStore();
+  }, [refreshStore]);
+
+  React.useEffect(() => {
+    if (!sessionHydrated) return;
+    try {
+      localStorage.setItem(CLIENT_SESSION_KEYS.CART, JSON.stringify(cart));
+      localStorage.setItem(
+        CLIENT_SESSION_KEYS.WISHLIST,
+        JSON.stringify(wishlist)
+      );
+      localStorage.setItem(
+        CLIENT_SESSION_KEYS.USER,
+        JSON.stringify(currentUser)
+      );
+    } catch {}
+  }, [cart, wishlist, currentUser, sessionHydrated]);
 
   const addToCart = React.useCallback(
     (
@@ -336,46 +332,85 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addSharingPool = React.useCallback(
-    (pool: Omit<SharingPool, "id">) => {
-      const created: SharingPool = {
-        ...pool,
-        id: `pool-${Date.now()}`,
-      };
-      setSharingPools((prev) => [created, ...prev]);
-      pushToast({
-        title: "Đã tạo nhóm mua chung mới",
-        description: created.planName,
-        variant: "success",
-      });
+    async (pool: Omit<SharingPool, "id">) => {
+      try {
+        const res = await fetch("/api/sharing-pools", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(pool),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể tạo nhóm mua chung",
+            variant: "error",
+          });
+          return;
+        }
+        setSharingPools((prev) => [data.pool as SharingPool, ...prev]);
+        pushToast({
+          title: "Đã tạo nhóm mua chung mới",
+          description: data.pool.planName,
+          variant: "success",
+        });
+      } catch {
+        pushToast({
+          title: "Lỗi kết nối cơ sở dữ liệu",
+          variant: "error",
+        });
+      }
     },
     [pushToast]
   );
 
   const deleteSharingPool = React.useCallback(
-    (poolId: string) => {
-      setSharingPools((prev) => prev.filter((p) => p.id !== poolId));
-      pushToast({ title: "Đã xóa nhóm mua chung", variant: "info" });
+    async (poolId: string) => {
+      try {
+        const res = await fetch(
+          `/api/sharing-pools/${encodeURIComponent(poolId)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) return;
+        setSharingPools((prev) => prev.filter((p) => p.id !== poolId));
+        pushToast({ title: "Đã xóa nhóm mua chung", variant: "info" });
+      } catch {
+        pushToast({ title: "Không thể xóa nhóm mua chung", variant: "error" });
+      }
     },
     [pushToast]
   );
 
-  const resetAllData = React.useCallback(() => {
-    setCart([]);
-    setWishlist([]);
-    setOrders([]);
-    setVault([]);
-    setGmailStock([]);
-    setSupportTickets([]);
-    setSharingPools([]);
-    setProducts(INITIAL_ACCOUNTS);
+  const resetAllData = React.useCallback(async () => {
     try {
-      Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
-    } catch {}
-    pushToast({
-      title: "Đã reset toàn bộ dữ liệu về mặc định sạch (0)",
-      description: "Đơn hàng, tồn kho, đánh giá và ticket đã về 0.",
-      variant: "info",
-    });
+      const res = await fetch("/api/admin/reset", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        pushToast({
+          title: data.error || "Không thể reset dữ liệu",
+          variant: "error",
+        });
+        return;
+      }
+      setCart([]);
+      setWishlist([]);
+      setOrders([]);
+      setVault([]);
+      setGmailStock([]);
+      setSupportTickets([]);
+      setSharingPools([]);
+      setProducts(data.products as DigitalProduct[]);
+      try {
+        localStorage.removeItem(CLIENT_SESSION_KEYS.CART);
+        localStorage.removeItem(CLIENT_SESSION_KEYS.WISHLIST);
+      } catch {}
+      pushToast({
+        title: "Đã reset toàn bộ Database về trống (0)",
+        description: "Đơn hàng, tồn kho, kho Gmail, đánh giá và ticket đã về 0.",
+        variant: "info",
+      });
+    } catch {
+      pushToast({ title: "Lỗi kết nối khi reset dữ liệu", variant: "error" });
+    }
   }, [pushToast]);
 
   const updateCartQuantity = React.useCallback(
@@ -417,7 +452,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setWishlist((prev) => {
         const exists = prev.includes(productId);
         pushToast({
-          title: exists ? "Đã bỏ khỏi danh sách lưu" : "Đã lưu tài khoản yêu thích",
+          title: exists
+            ? "Đã bỏ khỏi danh sách lưu"
+            : "Đã lưu tài khoản yêu thích",
           description: product?.name,
           variant: "info",
         });
@@ -430,458 +467,512 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const placeOrder = React.useCallback(
-    (payload: Omit<Order, "id" | "createdAt" | "status">) => {
-      const orderId = `ORD-KT-${Math.floor(100000 + Math.random() * 900000)}`;
-      const now = new Date();
-      const order: Order = {
-        ...payload,
-        id: orderId,
-        createdAt: now.toISOString(),
-        status: "DELIVERED",
-      };
+    async (payload: Omit<Order, "id" | "createdAt" | "status">) => {
+      try {
+        const joinedPoolIds = cart
+          .map((c) => c.sharingPoolId)
+          .filter((id): id is string => Boolean(id));
 
-      // Pop real Gmail stock items for PRIVATE_ACCOUNT purchases
-      const consumedStockIds: { stockId: string; orderId: string }[] = [];
-      const availablePool = gmailStock.filter((g) => g.status === "AVAILABLE");
-      let poolCursor = 0;
-
-      // Instantly deliver digital credentials / activation entries into Vault
-      const newCredentials: DeliveredCredential[] = payload.items.map(
-        (item, idx) => {
-          const prod = products.find((p) => p.id === item.productId);
-          const expires = new Date(now);
-          const monthsMatch = item.variantLabel.match(/(\d+)\s*Tháng/i);
-          const yearsMatch = item.variantLabel.match(/(\d+)\s*Năm/i);
-          const addMonths = yearsMatch
-            ? Number(yearsMatch[1]) * 12
-            : monthsMatch
-            ? Number(monthsMatch[1])
-            : 1;
-          expires.setMonth(expires.getMonth() + addMonths);
-
-          const resolvedPlanType =
-            item.planType ?? prod?.accountType ?? "PRIVATE_ACCOUNT";
-          const resolvedHasWarranty =
-            item.hasWarranty !== undefined
-              ? item.hasWarranty
-              : prod?.hasWarranty !== false;
-          const isOwnerUpgrade = resolvedPlanType === "UPGRADE_OWNER";
-          const isShared = resolvedPlanType === "SHARED_SLOT";
-
-          let assignedEmail = item.upgradeEmail || payload.deliveryEmail;
-          let assignedPassword: string | undefined = undefined;
-          let assignedNote = "";
-
-          if (isOwnerUpgrade) {
-            assignedNote = `Đã ghi nhận yêu cầu Add Family chính chủ cho ${assignedEmail}. Chủ shop sẽ gửi lời mời vào hộp thư trong 5 - 15 phút.`;
-          } else if (isShared) {
-            assignedNote =
-              "Đã giữ slot nhóm mua chung. Lời mời kích hoạt sẽ được gửi vào email của bạn.";
-          } else {
-            // Pull a real Gmail from Admin Gmail Stock if available
-            const stockItem = availablePool[poolCursor];
-            if (stockItem) {
-              poolCursor += 1;
-              consumedStockIds.push({ stockId: stockItem.id, orderId });
-              assignedEmail = stockItem.email;
-              assignedPassword = stockItem.password;
-              assignedNote =
-                "Tài khoản Gmail cấp riêng đã xuất từ kho KT. Vui lòng đổi mật khẩu & bật 2FA ngay sau khi đăng nhập (gói không bảo hành).";
-            } else {
-              assignedEmail = "Đang chờ chủ shop xuất Gmail...";
-              assignedPassword = undefined;
-              assignedNote =
-                "Kho Gmail xuất tự động tạm hết. Chủ shop sẽ giao tài khoản trực tiếp qua Telegram / Kho Tài Khoản trong 5 - 15 phút.";
-            }
-          }
-
-          return {
-            id: `vlt-${Date.now()}-${idx}`,
-            orderId,
-            productId: item.productId,
-            productName: item.productName,
-            brandCode: item.brandCode,
-            accentHex: item.accentHex,
-            variantLabel: item.variantLabel,
-            accountType: resolvedPlanType,
-            loginEmail: assignedEmail,
-            loginPassword: assignedPassword,
-            profilePin: isShared
-              ? `Nhóm Family #01 • Slot 0${(idx % 4) + 1}`
-              : undefined,
-            activationNote: assignedNote,
-            activatedAt: now.toISOString(),
-            expiresAt: expires.toISOString(),
-            hasWarranty: resolvedHasWarranty,
-            status: "ACTIVE",
-          };
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            userId: currentUser?.id,
+            joinedPoolIds,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: "Không thể hoàn tất đơn hàng",
+            description: data.error || "Vui lòng kiểm tra lại thông tin.",
+            variant: "error",
+          });
+          return null;
         }
-      );
 
-      if (consumedStockIds.length > 0) {
-        const consumedMap = new Map(
-          consumedStockIds.map((c) => [c.stockId, c.orderId])
-        );
-        setGmailStock((prev) =>
-          prev.map((item) =>
-            consumedMap.has(item.id)
-              ? {
-                  ...item,
-                  status: "SOLD",
-                  soldToOrderId: consumedMap.get(item.id),
-                  soldAt: now.toISOString(),
-                }
-              : item
-          )
-        );
+        const order = data.order as Order;
+        const credentials = data.credentials as DeliveredCredential[];
+
+        setOrders((prev) => [order, ...prev]);
+        setVault((prev) => [...credentials, ...prev]);
+        if (Array.isArray(data.products)) setProducts(data.products);
+        if (Array.isArray(data.sharingPools)) setSharingPools(data.sharingPools);
+        if (Array.isArray(data.gmailStock)) setGmailStock(data.gmailStock);
+        if (data.updatedUser) setCurrentUser(data.updatedUser as StoreUser);
+        setCart([]);
+
+        pushToast({
+          title: "Thanh toán & Giao tài khoản thành công!",
+          description: `Đơn ${order.id} đã lưu vào Database & kích hoạt trong Kho Tài Khoản.`,
+          variant: "success",
+        });
+
+        return { order, credentials };
+      } catch {
+        pushToast({
+          title: "Lỗi kết nối máy chủ",
+          description: "Không thể tạo đơn hàng lúc này.",
+          variant: "error",
+        });
+        return null;
       }
-
-      // Increment filledSlots for any sharingPool items in cart
-      const joinedPoolIds = cart
-        .map((c) => c.sharingPoolId)
-        .filter((id): id is string => Boolean(id));
-      if (joinedPoolIds.length > 0) {
-        setSharingPools((prev) =>
-          prev.map((pool) =>
-            joinedPoolIds.includes(pool.id)
-              ? {
-                  ...pool,
-                  filledSlots: Math.min(pool.totalSlots, pool.filledSlots + 1),
-                }
-              : pool
-          )
-        );
-      }
-
-      // Deduct wallet if paid with WALLET_KT
-      if (payload.paymentMethod === "WALLET_KT") {
-        setCurrentUser((prev) =>
-          prev
-            ? {
-                ...prev,
-                walletBalance: Math.max(0, prev.walletBalance - payload.total),
-              }
-            : prev
-        );
-      }
-
-      setOrders((prev) => [order, ...prev]);
-      setVault((prev) => [...newCredentials, ...prev]);
-      // Update real soldCount & stock for purchased items
-      setProducts((prev) =>
-        prev.map((prod) => {
-          const qtyBought = payload.items
-            .filter((it) => it.productId === prod.id)
-            .reduce((s, it) => s + it.quantity, 0);
-          if (qtyBought <= 0) return prod;
-          return {
-            ...prod,
-            soldCount: prod.soldCount + qtyBought,
-            stock: Math.max(0, prod.stock - qtyBought),
-          };
-        })
-      );
-      setCart([]);
-
-      pushToast({
-        title: "Thanh toán & Giao tài khoản thành công!",
-        description: `Đơn ${orderId} đã kích hoạt trong Kho Tài Khoản của bạn.`,
-        variant: "success",
-      });
-
-      return { order, credentials: newCredentials };
     },
-    [products, cart, gmailStock, pushToast]
+    [cart, currentUser, pushToast]
   );
 
   const updateOrderStatus = React.useCallback(
-    (orderId: string, status: OrderStatus) => {
-      setOrders((prev) =>
-        prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord))
-      );
-      pushToast({
-        title: "Đã cập nhật trạng thái đơn",
-        description: `${orderId} -> ${status}`,
-        variant: "info",
-      });
+    async (orderId: string, status: OrderStatus) => {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể cập nhật đơn hàng",
+            variant: "error",
+          });
+          return;
+        }
+        setOrders((prev) =>
+          prev.map((ord) =>
+            ord.id === orderId ? (data.order as Order) : ord
+          )
+        );
+        pushToast({
+          title: "Đã cập nhật trạng thái đơn",
+          description: `${orderId} -> ${status}`,
+          variant: "info",
+        });
+      } catch {
+        pushToast({ title: "Lỗi kết nối khi cập nhật đơn", variant: "error" });
+      }
     },
     [pushToast]
   );
 
   const requestWarranty = React.useCallback(
-    (credentialId: string) => {
-      setVault((prev) =>
-        prev.map((item) =>
-          item.id === credentialId
-            ? { ...item, status: "WARRANTY_REQUESTED" }
-            : item
-        )
-      );
-      pushToast({
-        title: "Đã gửi yêu cầu bảo hành 1 đổi 1",
-        description: "Kỹ thuật viên sẽ cấp tài khoản thay thế trong 5 - 10 phút.",
-        variant: "info",
-      });
+    async (credentialId: string) => {
+      try {
+        const res = await fetch(
+          `/api/credentials/${encodeURIComponent(credentialId)}/warranty`,
+          { method: "PATCH" }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể gửi yêu cầu bảo hành",
+            variant: "error",
+          });
+          return;
+        }
+        setVault((prev) =>
+          prev.map((item) =>
+            item.id === credentialId
+              ? (data.credential as DeliveredCredential)
+              : item
+          )
+        );
+        pushToast({
+          title: "Đã gửi yêu cầu bảo hành 1 đổi 1",
+          description: "Kỹ thuật viên sẽ cấp tài khoản thay thế trong 5 - 10 phút.",
+          variant: "info",
+        });
+      } catch {
+        pushToast({ title: "Lỗi kết nối khi gửi bảo hành", variant: "error" });
+      }
     },
     [pushToast]
   );
 
   const addProduct = React.useCallback(
-    (
+    async (
       newProduct: Omit<
         DigitalProduct,
         "id" | "reviews" | "rating" | "reviewCount" | "soldCount"
       >
     ) => {
-      const created: DigitalProduct = {
-        ...newProduct,
-        id: `acc-${Date.now()}`,
-        rating: 0,
-        reviewCount: 0,
-        soldCount: 0,
-        reviews: [],
-      };
-      setProducts((prev) => [created, ...prev]);
-      pushToast({
-        title: "Đã thêm gói tài khoản mới",
-        description: created.name,
-        variant: "success",
-      });
+      try {
+        const res = await fetch("/api/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newProduct),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể thêm gói tài khoản",
+            variant: "error",
+          });
+          return;
+        }
+        const created = data.product as DigitalProduct;
+        setProducts((prev) => [created, ...prev]);
+        pushToast({
+          title: "Đã thêm gói tài khoản mới",
+          description: created.name,
+          variant: "success",
+        });
+      } catch {
+        pushToast({ title: "Lỗi kết nối khi thêm sản phẩm", variant: "error" });
+      }
     },
     [pushToast]
   );
 
   const updateProductStock = React.useCallback(
-    (productId: string, stock: number) => {
+    async (productId: string, stock: number) => {
+      const nextStock = Math.max(0, Math.floor(stock));
+      // Optimistic update for snappy +/- buttons
       setProducts((prev) =>
-        prev.map((p) =>
-          p.id === productId ? { ...p, stock: Math.max(0, stock) } : p
-        )
+        prev.map((p) => (p.id === productId ? { ...p, stock: nextStock } : p))
       );
+      try {
+        const res = await fetch(
+          `/api/products/${encodeURIComponent(productId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stock: nextStock }),
+          }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.id === productId ? (data.product as DigitalProduct) : p
+            )
+          );
+        }
+      } catch {
+        void refreshStore();
+      }
     },
-    []
+    [refreshStore]
   );
 
   const updateProduct = React.useCallback(
-    (productId: string, updated: Partial<DigitalProduct>) => {
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== productId) return p;
-          const merged = { ...p, ...updated };
-          if (merged.variants && merged.variants.length > 0) {
-            merged.price = Math.min(...merged.variants.map((v) => v.price));
+    async (productId: string, updated: Partial<DigitalProduct>) => {
+      try {
+        const res = await fetch(
+          `/api/products/${encodeURIComponent(productId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updated),
           }
-          return merged;
-        })
-      );
-      pushToast({
-        title: "Đã cập nhật thông tin & bảng giá gói",
-        variant: "success",
-      });
-    },
-    [pushToast]
-  );
-
-  const importGmailStock = React.useCallback(
-    (rawLines: string) => {
-      const now = new Date().toISOString();
-      const lines = rawLines
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-
-      const parsed: GmailStockItem[] = [];
-      lines.forEach((line, idx) => {
-        const parts = line.split(/[|:\t,;]+/).map((s) => s.trim());
-        if (parts.length >= 2 && parts[0].includes("@")) {
-          parsed.push({
-            id: `gml-${Date.now()}-${idx}-${Math.random()
-              .toString(36)
-              .slice(2, 5)}`,
-            email: parts[0],
-            password: parts[1],
-            note: parts.slice(2).join(" ") || undefined,
-            status: "AVAILABLE",
-            addedAt: now,
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể cập nhật gói tài khoản",
+            variant: "error",
           });
+          return;
         }
-      });
-
-      if (parsed.length === 0) {
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === productId ? (data.product as DigitalProduct) : p
+          )
+        );
         pushToast({
-          title: "Không nhận diện được dòng Gmail hợp lệ",
-          description: "Dùng định dạng: email@gmail.com|matkhau (mỗi dòng 1 tài khoản).",
-          variant: "error",
+          title: "Đã lưu thay đổi vào Database",
+          variant: "success",
         });
-        return 0;
+      } catch {
+        pushToast({ title: "Lỗi kết nối khi cập nhật gói", variant: "error" });
       }
-
-      setGmailStock((prev) => [...parsed, ...prev]);
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === "acc-gemini-pro"
-            ? { ...p, stock: p.stock + parsed.length }
-            : p
-        )
-      );
-      pushToast({
-        title: `Đã nhập ${parsed.length} tài khoản Gmail vào kho`,
-        description: "Đã tự động cộng tồn kho và sẵn sàng xuất khi có khách mua.",
-        variant: "success",
-      });
-      return parsed.length;
-    },
-    [pushToast]
-  );
-
-  const deleteGmailStockItem = React.useCallback(
-    (id: string) => {
-      setGmailStock((prev) => prev.filter((item) => item.id !== id));
-      pushToast({ title: "Đã xóa tài khoản khỏi kho", variant: "info" });
-    },
-    [pushToast]
-  );
-
-  const addProductReview = React.useCallback(
-    (productId: string, review: Omit<ProductReview, "id" | "date">) => {
-      const today = new Date().toISOString().slice(0, 10);
-      const created: ProductReview = {
-        ...review,
-        id: `rv-${Date.now()}`,
-        date: today,
-      };
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== productId) return p;
-          const nextReviews = [created, ...p.reviews];
-          const avg =
-            nextReviews.reduce((s, r) => s + r.rating, 0) / nextReviews.length;
-          return {
-            ...p,
-            reviews: nextReviews,
-            reviewCount: nextReviews.length,
-            rating: Number(avg.toFixed(1)),
-          };
-        })
-      );
-      pushToast({
-        title: "Cảm ơn bạn đã gửi đánh giá!",
-        variant: "success",
-      });
     },
     [pushToast]
   );
 
   const deleteProduct = React.useCallback(
-    (productId: string) => {
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
-      pushToast({ title: "Đã xóa gói tài khoản", variant: "info" });
+    async (productId: string) => {
+      try {
+        const res = await fetch(
+          `/api/products/${encodeURIComponent(productId)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) return;
+        setProducts((prev) => prev.filter((p) => p.id !== productId));
+        pushToast({ title: "Đã xóa gói tài khoản", variant: "info" });
+      } catch {
+        pushToast({ title: "Không thể xóa gói tài khoản", variant: "error" });
+      }
+    },
+    [pushToast]
+  );
+
+  const importGmailStock = React.useCallback(
+    async (rawLines: string) => {
+      try {
+        const res = await fetch("/api/gmail-stock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rawLines }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.addedCount) {
+          pushToast({
+            title: "Không nhận diện được dòng Gmail hợp lệ",
+            description:
+              data.error ||
+              "Dùng định dạng: email@gmail.com|matkhau (mỗi dòng 1 tài khoản).",
+            variant: "error",
+          });
+          return 0;
+        }
+
+        const addedItems = data.items as GmailStockItem[];
+        setGmailStock((prev) => [...addedItems, ...prev]);
+
+        if (typeof data.updatedProductStock === "number") {
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.id === "acc-gemini-pro"
+                ? { ...p, stock: data.updatedProductStock }
+                : p
+            )
+          );
+        }
+
+        pushToast({
+          title: `Đã nhập ${addedItems.length} tài khoản Gmail vào Database`,
+          description:
+            "Đã tự động cộng tồn kho và sẵn sàng xuất khi có khách mua.",
+          variant: "success",
+        });
+        return addedItems.length;
+      } catch {
+        pushToast({
+          title: "Lỗi kết nối khi nhập kho Gmail",
+          variant: "error",
+        });
+        return 0;
+      }
+    },
+    [pushToast]
+  );
+
+  const deleteGmailStockItem = React.useCallback(
+    async (id: string) => {
+      try {
+        const res = await fetch(
+          `/api/gmail-stock/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json();
+        if (!res.ok) return;
+        setGmailStock((prev) => prev.filter((item) => item.id !== id));
+        if (typeof data.updatedProductStock === "number") {
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.id === "acc-gemini-pro"
+                ? { ...p, stock: data.updatedProductStock }
+                : p
+            )
+          );
+        }
+        pushToast({ title: "Đã xóa tài khoản khỏi kho", variant: "info" });
+      } catch {
+        pushToast({ title: "Không thể xóa tài khoản khỏi kho", variant: "error" });
+      }
+    },
+    [pushToast]
+  );
+
+  const addProductReview = React.useCallback(
+    async (productId: string, review: Omit<ProductReview, "id" | "date">) => {
+      try {
+        const res = await fetch(
+          `/api/products/${encodeURIComponent(productId)}/reviews`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(review),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể gửi đánh giá",
+            variant: "error",
+          });
+          return;
+        }
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === productId ? (data.product as DigitalProduct) : p
+          )
+        );
+        pushToast({
+          title: "Cảm ơn bạn đã gửi đánh giá!",
+          variant: "success",
+        });
+      } catch {
+        pushToast({ title: "Lỗi kết nối khi gửi đánh giá", variant: "error" });
+      }
     },
     [pushToast]
   );
 
   const createSupportTicket = React.useCallback(
-    (payload: {
+    async (payload: {
       customerName: string;
       customerTelegram: string;
       orderCode?: string;
       reason: string;
       messages: SupportMessage[];
     }) => {
-      const now = new Date().toISOString();
-      const ticketId = `CSKH-${Math.floor(100000 + Math.random() * 900000)}`;
-      const staffWelcome: SupportMessage = {
-        id: `msg-staff-${Date.now()}`,
-        sender: "STAFF",
-        senderName: "CSKH KT",
-        text: `Chào ${payload.customerName}, mình đã tiếp nhận phiên hỗ trợ ${ticketId} kèm toàn bộ lịch sử chat từ AI. Mình đang kiểm tra yêu cầu của bạn và sẽ phản hồi ngay tại đây (hoặc qua Telegram ${payload.customerTelegram}).`,
-        timestamp: now,
-      };
-      const ticket: SupportTicket = {
-        id: ticketId,
-        createdAt: now,
-        customerName: payload.customerName,
-        customerTelegram: payload.customerTelegram,
-        orderCode: payload.orderCode,
-        reason: payload.reason,
-        status: "IN_PROGRESS",
-        messages: [...payload.messages, staffWelcome],
-      };
-      setSupportTickets((prev) => [ticket, ...prev]);
-      pushToast({
-        title: `Đã chuyển nhân viên CSKH (${ticketId})`,
-        description: "Nhân viên hỗ trợ đã tiếp nhận lịch sử chat của bạn.",
-        variant: "success",
-      });
-      return ticket;
+      try {
+        const res = await fetch("/api/tickets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          pushToast({
+            title: data.error || "Không thể tạo phiên hỗ trợ",
+            variant: "error",
+          });
+          return null;
+        }
+        const ticket = data.ticket as SupportTicket;
+        setSupportTickets((prev) => [ticket, ...prev]);
+        pushToast({
+          title: `Đã chuyển nhân viên CSKH (${ticket.id})`,
+          description: "Nhân viên hỗ trợ đã tiếp nhận lịch sử chat của bạn.",
+          variant: "success",
+        });
+        return ticket;
+      } catch {
+        pushToast({
+          title: "Lỗi kết nối khi chuyển nhân viên CSKH",
+          variant: "error",
+        });
+        return null;
+      }
     },
     [pushToast]
   );
 
   const appendTicketMessage = React.useCallback(
-    (ticketId: string, message: Omit<SupportMessage, "id" | "timestamp">) => {
-      const full: SupportMessage = {
-        ...message,
-        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        timestamp: new Date().toISOString(),
-      };
-      setSupportTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketId
-            ? {
-                ...t,
-                status:
-                  message.sender === "STAFF" && t.status === "WAITING_STAFF"
-                    ? "IN_PROGRESS"
-                    : t.status,
-                messages: [...t.messages, full],
-              }
-            : t
-        )
-      );
+    async (
+      ticketId: string,
+      message: Omit<SupportMessage, "id" | "timestamp">
+    ) => {
+      try {
+        const res = await fetch(
+          `/api/tickets/${encodeURIComponent(ticketId)}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(message),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) return;
+        setSupportTickets((prev) =>
+          prev.map((t) =>
+            t.id === ticketId ? (data.ticket as SupportTicket) : t
+          )
+        );
+      } catch {
+        pushToast({ title: "Không thể gửi tin nhắn", variant: "error" });
+      }
     },
-    []
+    [pushToast]
   );
 
   const resolveSupportTicket = React.useCallback(
-    (ticketId: string) => {
-      setSupportTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketId ? { ...t, status: "RESOLVED" } : t
-        )
-      );
-      pushToast({
-        title: `Đã đóng phiên hỗ trợ ${ticketId}`,
-        variant: "info",
-      });
+    async (ticketId: string) => {
+      try {
+        const res = await fetch(
+          `/api/tickets/${encodeURIComponent(ticketId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "RESOLVED" }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) return;
+        setSupportTickets((prev) =>
+          prev.map((t) =>
+            t.id === ticketId ? (data.ticket as SupportTicket) : t
+          )
+        );
+        pushToast({
+          title: `Đã đóng phiên hỗ trợ ${ticketId}`,
+          variant: "info",
+        });
+      } catch {
+        pushToast({ title: "Không thể đóng phiên hỗ trợ", variant: "error" });
+      }
     },
     [pushToast]
   );
 
   const loginUser = React.useCallback(
-    (email: string, fullName?: string, role: "CUSTOMER" | "ADMIN" = "ADMIN") => {
-      const name = fullName?.trim() || email.split("@")[0] || "Thành viên KT";
-      const initials = name
-        .split(" ")
-        .filter(Boolean)
-        .slice(-2)
-        .map((w) => w[0]?.toUpperCase())
-        .join("");
-      setCurrentUser({
-        id: `usr-${Date.now()}`,
-        fullName: name,
-        email,
-        telegramHandle: `@${email.split("@")[0] || "member_kt"}`,
-        role,
-        avatarInitials: initials || "KT",
-        memberTier: role === "ADMIN" ? "ADMIN" : "VIP",
-        walletBalance: 0,
-      });
-      pushToast({
-        title: "Đăng nhập thành công",
-        description: `Chào mừng ${name} quay lại KT.`,
-        variant: "success",
-      });
+    async (email: string, password: string) => {
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          return { ok: false, error: data.error || "Đăng nhập thất bại." };
+        }
+        const user = data.user as StoreUser;
+        setCurrentUser(user);
+        pushToast({
+          title: "Đăng nhập thành công",
+          description: `Chào mừng ${user.fullName} quay lại KT.`,
+          variant: "success",
+        });
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Lỗi kết nối máy chủ." };
+      }
+    },
+    [pushToast]
+  );
+
+  const registerUser = React.useCallback(
+    async (payload: {
+      fullName: string;
+      email: string;
+      password: string;
+      telegramHandle?: string;
+    }) => {
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          return { ok: false, error: data.error || "Đăng ký thất bại." };
+        }
+        const user = data.user as StoreUser;
+        setCurrentUser(user);
+        pushToast({
+          title: "Đăng ký tài khoản thành công",
+          description: `Chào mừng ${user.fullName} gia nhập KT Store!`,
+          variant: "success",
+        });
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Lỗi kết nối máy chủ." };
+      }
     },
     [pushToast]
   );
@@ -911,6 +1002,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         orders,
         vault,
         currentUser,
+        dbLoading,
+        refreshStore,
         cartOpen,
         setCartOpen,
         toasts,
@@ -943,6 +1036,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         appendTicketMessage,
         resolveSupportTicket,
         loginUser,
+        registerUser,
         logoutUser,
       }}
     >
