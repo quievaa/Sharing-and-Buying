@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, ArrowRight, Eye, EyeOff, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, Zap } from "lucide-react";
 import { useStore } from "@/context/store-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import styles from "./page.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,49 +34,47 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[85vh] bg-[#06070a] flex items-center justify-center py-12 px-5">
-      <div className="max-w-[1000px] w-full grid grid-cols-1 lg:grid-cols-12 bg-[#11141c] border border-[#1e2433] rounded-[18px] overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
+    <div className={styles.authShell}>
+      <div className={styles.loginCard}>
         {/* Left Obsidian Tech Panel */}
-        <div className="lg:col-span-6 relative hidden lg:flex flex-col justify-between p-10 bg-[#090b10] bg-tech-grid overflow-hidden border-r border-[#1e2433]">
-          <div className="absolute inset-0 bg-tech-glow pointer-events-none" />
+        <div className={cn(styles.brandPanel, "bg-tech-grid")}>
+          <div className={cn(styles.panelGlow, "bg-tech-glow")} />
 
-          <div className="relative z-10 flex items-center gap-2.5">
-            <div className="size-9 rounded-[8px] bg-[#00d4ff] text-[#031018] flex items-center justify-center font-mono font-black text-[14px]">
-              KT
-            </div>
-            <span className="text-[18px] font-bold text-[#f4f7fb]">
-              KT <span className="text-[#00d4ff]">Store</span>
+          <div className={styles.brandHeader}>
+            <div className={styles.brandBadge}>KT</div>
+            <span className={styles.brandTitle}>
+              KT <span className={styles.brandAccent}>Store</span>
             </span>
           </div>
 
-          <div className="relative z-10 space-y-5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#00d4ff] uppercase tracking-widest">
-              <ShieldCheck className="size-4" />
+          <div className={styles.brandBody}>
+            <span className={styles.vaultEyebrow}>
+              <ShieldCheck className={styles.iconSm} />
               SHARING & BUYING DIGITAL VAULT
             </span>
-            <h2 className="text-2xl font-bold text-[#f4f7fb] leading-snug">
+            <h2 className={styles.vaultHeading}>
               Quản lý toàn bộ tài khoản bản quyền & hạn bảo hành tại một nơi.
             </h2>
-            <p className="text-[13px] text-[#94a3b8] leading-relaxed">
+            <p className={styles.vaultDesc}>
               Nhận tài khoản tự động 30 giây, sao chép email/mật khẩu 1 chạm, theo dõi ngày hết hạn và báo lỗi bảo hành 1 đổi 1 tức thì.
             </p>
-            <div className="flex items-center gap-2 text-[12px] font-mono text-emerald-400">
-              <Zap className="size-4" />
+            <div className={styles.promoHighlight}>
+              <Zap className={styles.iconSm} />
               <span>Tặng mã KTSHARE10 giảm 10% cho mọi thành viên</span>
             </div>
           </div>
         </div>
 
         {/* Right Form */}
-        <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-center space-y-6">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl font-bold text-[#f4f7fb]">Đăng nhập</h1>
-            <p className="text-[13px] text-[#8b97ae]">
+        <div className={styles.formPanel}>
+          <div className={styles.formHeader}>
+            <h1 className={styles.formTitle}>Đăng nhập</h1>
+            <p className={styles.formSubtitle}>
               Truy cập Kho Tài Khoản và quản lý các gói dịch vụ của bạn.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className={styles.form}>
             <Input
               label="Email"
               type="email"
@@ -93,41 +93,34 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="text-[#8b97ae] hover:text-[#f4f7fb] cursor-pointer"
+                  className={styles.togglePasswordButton}
                 >
                   {showPassword ? (
-                    <EyeOff className="size-4" />
+                    <EyeOff className={styles.iconSm} />
                   ) : (
-                    <Eye className="size-4" />
+                    <Eye className={styles.iconSm} />
                   )}
                 </button>
               }
             />
 
-            {error && (
-              <div className="p-3 rounded-[8px] bg-rose-500/12 border border-rose-500/30 text-[12px] text-rose-300">
-                {error}
-              </div>
-            )}
+            {error && <div className={styles.errorBanner}>{error}</div>}
 
             <Button
               type="submit"
               variant="primary"
               size="lg"
               disabled={submitting}
-              className="w-full"
-              rightIcon={<ArrowRight className="size-4" />}
+              className={styles.submitButton}
+              rightIcon={<ArrowRight className={styles.iconSm} />}
             >
               {submitting ? "Đang xác thực..." : "Đăng nhập vào KT"}
             </Button>
           </form>
 
-          <p className="text-center text-[13px] text-[#8b97ae]">
+          <p className={styles.switchPrompt}>
             Chưa có tài khoản?{" "}
-            <Link
-              href="/register"
-              className="text-[#00d4ff] font-semibold hover:underline"
-            >
+            <Link href="/register" className={styles.switchLink}>
               Đăng ký thành viên mới
             </Link>
           </p>

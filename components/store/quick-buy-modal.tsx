@@ -17,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/context/store-context";
-import { calcDiscountPercent, formatCurrency } from "@/lib/utils";
+import { calcDiscountPercent, cn, formatCurrency } from "@/lib/utils";
+import styles from "./quick-buy-modal.module.css";
 
 interface QuickBuyModalProps {
   product: DigitalProduct;
@@ -35,7 +36,6 @@ export function QuickBuyModal({
   const router = useRouter();
   const { addToCart, currentUser } = useStore();
 
-  // Extract distinct plan types present in product variants
   const availablePlanTypes = React.useMemo(() => {
     const types: AccountPlanType[] = [];
     product.variants.forEach((v) => {
@@ -120,19 +120,16 @@ export function QuickBuyModal({
       description="Chọn hình thức tài khoản và thời hạn sử dụng (1 / 3 / 6 / 12 tháng)"
       size="lg"
     >
-      <div className="space-y-5">
-        {/* Step 1: Plan Type Selector (Add Family vs Cấp Mail Riêng) */}
+      <div className={styles.content}>
         {availablePlanTypes.length > 1 && (
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8b97ae]">
-              1. Chọn loại tài khoản
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={styles.section}>
+            <p className={styles.sectionLabel}>1. Chọn loại tài khoản</p>
+            <div className={styles.planGrid}>
               {availablePlanTypes.map((pt) => {
                 const sample = product.variants.find(
                   (v) => (v.planType ?? product.accountType) === pt
                 );
-                const active = selectedPlan === pt;
+                const isSelected = selectedPlan === pt;
                 const isFamily = pt === "UPGRADE_OWNER";
 
                 return (
@@ -140,18 +137,17 @@ export function QuickBuyModal({
                     key={pt}
                     type="button"
                     onClick={() => setSelectedPlan(pt)}
-                    className={`p-4 rounded-[12px] border text-left transition-all cursor-pointer space-y-2 ${
-                      active
-                        ? "border-[#00d4ff] bg-[#00d4ff]/10 shadow-[0_0_24px_rgba(0,212,255,0.1)]"
-                        : "border-[#1e2433] bg-[#0b0e14] hover:border-[#2d364c]"
-                    }`}
+                    className={cn(
+                      styles.planOption,
+                      isSelected && styles.planOptionActive
+                    )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-[14px] font-bold text-[#f4f7fb]">
+                    <div className={styles.planHeader}>
+                      <span className={styles.planTitle}>
                         {isFamily ? (
-                          <Users className="size-4 text-[#00d4ff]" />
+                          <Users className={styles.familyIcon} />
                         ) : (
-                          <KeyRound className="size-4 text-emerald-400" />
+                          <KeyRound className={styles.mailIcon} />
                         )}
                         {sample?.planLabel ??
                           (isFamily
@@ -168,7 +164,7 @@ export function QuickBuyModal({
                         </Badge>
                       )}
                     </div>
-                    <p className="text-[12px] text-[#8b97ae] leading-relaxed">
+                    <p className={styles.planDescription}>
                       {isFamily
                         ? "Nâng cấp thẳng trên Gmail của bạn (không cần mật khẩu), bảo hành Full thời hạn."
                         : "Cấp Gmail mới (Email + Pass) giao tự động 30s, tự do đổi pass. Không bảo hành."}
@@ -180,38 +176,36 @@ export function QuickBuyModal({
           </div>
         )}
 
-        {/* Step 2: Duration Selector (1 / 3 / 6 / 12 Tháng) */}
-        <div className="space-y-2.5">
-          <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8b97ae]">
+        <div className={styles.section}>
+          <p className={styles.sectionLabel}>
             {availablePlanTypes.length > 1
               ? "2. Chọn thời hạn sử dụng"
               : "1. Chọn thời hạn sử dụng"}
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className={styles.durationGrid}>
             {durationVariants.map((v) => {
-              const active = v.id === activeVariant.id;
+              const isSelected = v.id === activeVariant.id;
               return (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => setSelectedVariantId(v.id)}
-                  className={`p-3 rounded-[10px] border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
-                    active
-                      ? "border-[#00d4ff] bg-[#00d4ff]/12 text-[#f4f7fb]"
-                      : "border-[#1e2433] bg-[#0b0e14] text-[#94a3b8] hover:border-[#2d364c]"
-                  }`}
+                  className={cn(
+                    styles.durationOption,
+                    isSelected && styles.durationOptionActive
+                  )}
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[13px] font-bold text-[#f4f7fb]">
+                  <div className={styles.durationHeader}>
+                    <span className={styles.durationLabel}>
                       {v.durationLabel ?? `${v.months} Tháng`}
                     </span>
                     {v.saveBadge && (
-                      <Badge variant="success" size="sm" className="text-[10px] px-1.5">
+                      <Badge variant="success" size="sm" className={styles.saveBadge}>
                         {v.saveBadge}
                       </Badge>
                     )}
                   </div>
-                  <span className="text-[14px] font-mono font-bold text-[#00d4ff]">
+                  <span className={styles.durationPrice}>
                     {formatCurrency(v.price)}
                   </span>
                 </button>
@@ -220,31 +214,27 @@ export function QuickBuyModal({
           </div>
         </div>
 
-        {/* Step 3: Upgrade Email (only for Add Family) */}
         {needsEmail && (
-          <div className="p-3.5 rounded-[12px] bg-[#0b0e14] border border-[#00d4ff]/30">
+          <div className={styles.emailCard}>
             <Input
               label="Gmail cần Add Family (Không cần mật khẩu)"
               type="email"
               value={upgradeEmail}
               onChange={(e) => setUpgradeEmail(e.target.value)}
               placeholder="your.email@gmail.com"
-              leftIcon={<Mail className="size-4 text-[#00d4ff]" />}
+              leftIcon={<Mail className={styles.familyIcon} />}
             />
           </div>
         )}
 
-        {/* Warranty Notice */}
         {isWarranty ? (
-          <div className="p-3.5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5 text-[12px] text-emerald-300">
-            <ShieldCheck className="size-4.5 shrink-0 mt-0.5 text-emerald-400" />
-            <span>
-              {activeVariant.warrantyNote ?? product.warrantyNote}
-            </span>
+          <div className={cn(styles.warrantyBanner, styles.warrantyCovered)}>
+            <ShieldCheck className={cn(styles.warrantyIcon, styles.warrantyIconSuccess)} />
+            <span>{activeVariant.warrantyNote ?? product.warrantyNote}</span>
           </div>
         ) : (
-          <div className="p-3.5 rounded-[10px] bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-[12px] text-amber-300">
-            <AlertTriangle className="size-4.5 shrink-0 mt-0.5 text-amber-400" />
+          <div className={cn(styles.warrantyBanner, styles.warrantyUncovered)}>
+            <AlertTriangle className={cn(styles.warrantyIcon, styles.warrantyIconWarning)} />
             <span>
               {activeVariant.warrantyNote ??
                 "Gói tài khoản mail cấp riêng KHÔNG bảo hành (chỉ bao đăng nhập lần đầu)."}
@@ -252,12 +242,11 @@ export function QuickBuyModal({
           </div>
         )}
 
-        {/* Summary & Action Buttons */}
-        <div className="pt-3 border-t border-[#1e2433] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className={styles.summaryBar}>
           <div>
-            <div className="flex items-center gap-2">
+            <div className={styles.originalPriceRow}>
               {activeVariant.originalPrice && (
-                <span className="text-[12px] font-mono text-[#647087] line-through">
+                <span className={styles.originalPrice}>
                   {formatCurrency(activeVariant.originalPrice)}
                 </span>
               )}
@@ -267,17 +256,17 @@ export function QuickBuyModal({
                 </Badge>
               )}
             </div>
-            <p className="text-2xl font-mono font-bold text-[#00d4ff]">
+            <p className={styles.totalPrice}>
               {formatCurrency(activeVariant.price)}
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className={styles.actionRow}>
             <Button
               variant="secondary"
               size="md"
               onClick={() => handleAdd(false)}
-              leftIcon={<ShoppingCart className="size-4" />}
+              leftIcon={<ShoppingCart className={styles.actionIcon} />}
             >
               Thêm giỏ
             </Button>
@@ -285,7 +274,7 @@ export function QuickBuyModal({
               variant="primary"
               size="md"
               onClick={() => handleAdd(true)}
-              leftIcon={<Zap className="size-4" />}
+              leftIcon={<Zap className={styles.actionIcon} />}
             >
               Mua ngay
             </Button>

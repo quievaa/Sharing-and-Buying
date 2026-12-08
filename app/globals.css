@@ -61,6 +61,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.app-body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.app-body ::selection {
+  background-color: rgba(0, 212, 255, 0.25);
+  color: var(--color-brand-primary);
+}
+
 /* Subtle tech grid backdrop utility */
 .bg-tech-grid {
   background-image:

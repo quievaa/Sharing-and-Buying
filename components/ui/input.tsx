@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import styles from "./input.module.css";
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -30,23 +31,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputId = id || generatedId;
 
     return (
-      <div className="w-full space-y-1.5 text-left">
+      <div className={styles.field}>
         {label && (
-          <label
-            htmlFor={inputId}
-            className="block text-[13px] font-medium text-[#cbd5e1]"
-          >
+          <label htmlFor={inputId} className={styles.label}>
             {label}
-            {props.required && <span className="text-rose-400 ml-1">*</span>}
+            {props.required && <span className={styles.requiredMark}>*</span>}
           </label>
         )}
 
-        <div className="relative flex items-center w-full">
-          {leftIcon && (
-            <div className="absolute left-3.5 flex items-center pointer-events-none text-[#8b97ae]">
-              {leftIcon}
-            </div>
-          )}
+        <div className={styles.controlWrapper}>
+          {leftIcon && <div className={styles.leftIcon}>{leftIcon}</div>}
 
           <input
             id={inputId}
@@ -54,32 +48,22 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             disabled={disabled}
             className={cn(
-              "w-full min-h-[44px] px-[14px] py-[10px] bg-[#0b0e14] border border-[#232a3c] rounded-[8px]",
-              "text-[14px] text-[#f4f7fb] placeholder:text-[#647087]",
-              "outline-none transition-colors duration-150",
-              "focus:border-[#00d4ff] focus:ring-1 focus:ring-[#00d4ff]",
-              Boolean(leftIcon) && "pl-10",
-              Boolean(rightIcon) && "pr-10",
-              Boolean(error) &&
-                "border-rose-500 text-rose-300 focus:border-rose-500 focus:ring-rose-500",
-              Boolean(disabled) && "bg-[#0e1118] text-[#647087] cursor-not-allowed",
+              styles.input,
+              Boolean(leftIcon) && styles.inputWithLeftIcon,
+              Boolean(rightIcon) && styles.inputWithRightIcon,
+              Boolean(error) && styles.inputError,
+              Boolean(disabled) && styles.inputDisabled,
               className
             )}
             {...props}
           />
 
-          {rightIcon && (
-            <div className="absolute right-3.5 flex items-center text-[#8b97ae]">
-              {rightIcon}
-            </div>
-          )}
+          {rightIcon && <div className={styles.rightIcon}>{rightIcon}</div>}
         </div>
 
-        {error && (
-          <p className="text-[12px] text-rose-400 font-medium">{error}</p>
-        )}
+        {error && <p className={styles.errorMessage}>{error}</p>}
         {!error && helperText && (
-          <p className="text-[12px] text-[#8b97ae]">{helperText}</p>
+          <p className={styles.helperText}>{helperText}</p>
         )}
       </div>
     );

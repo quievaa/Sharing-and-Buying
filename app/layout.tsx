@@ -39,7 +39,7 @@ export default function RootLayout({
       lang="vi"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#06070a] text-[#f4f7fb] font-sans antialiased selection:bg-[#00d4ff]/25 selection:text-[#00d4ff]">
+      <body className="app-body">
         <StoreProvider>
           <StoreNavbar />
           <main className="flex-1 min-w-0 w-full">{children}</main>

@@ -17,12 +17,13 @@ import {
 } from "lucide-react";
 import { useStore } from "@/context/store-context";
 import { PROMO_CODES } from "@/data/accounts";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ServiceArtwork } from "@/components/store/service-artwork";
 import type { Order, DeliveredCredential } from "@/types/store";
+import styles from "./page.module.css";
 
 export default function CheckoutPage() {
   const {
@@ -83,14 +84,29 @@ export default function CheckoutPage() {
   }
 
   function copyText(text: string, label: string) {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    pushToast({ title: `Đã sao chép ${label}`, variant: "info" });
+    if (!navigator.clipboard) {
+      pushToast({ title: `Không thể sao chép ${label}`, variant: "error" });
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        pushToast({ title: `Đã sao chép ${label}`, variant: "info" });
+      })
+      .catch(() => {
+        pushToast({ title: `Không thể sao chép ${label}`, variant: "error" });
+      });
   }
 
   async function handleSubmitOrder(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+
+    if (!currentUser) {
+      setError("Vui lòng đăng nhập để đặt hàng và gắn đơn vào tài khoản của bạn.");
+      return;
+    }
 
     if (!deliveryEmail.trim() || !contactTelegram.trim()) {
       setError(
@@ -114,6 +130,8 @@ export default function CheckoutPage() {
         if (!prod) return null;
         return {
           productId: prod.id,
+          variantId: item.variantId,
+          sharingPoolId: item.sharingPoolId,
           productName: prod.name,
           brandCode: prod.brandCode,
           accentHex: prod.accentHex,
@@ -152,42 +170,45 @@ export default function CheckoutPage() {
   }
 
   if (result) {
+    const isPending = result.order.status === "PENDING";
     return (
-      <div className="min-h-[82vh] bg-[#06070a] py-12 px-5 flex items-center justify-center">
-        <div className="max-w-2xl w-full bg-[#11141c] border border-[#00d4ff]/35 rounded-[16px] p-6 sm:p-8 space-y-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
-          <div className="text-center space-y-2.5">
-            <div className="size-16 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 mx-auto flex items-center justify-center">
-              <CheckCircle2 className="size-8" />
+      <div className={styles.resultPage}>
+        <div className={styles.resultCard}>
+          <div className={styles.resultHeader}>
+            <div className={styles.resultStatusIcon}>
+              <CheckCircle2 className={styles.statusCheckIcon} />
             </div>
             <Badge variant="brand" size="sm">
-              GIAO TÀI KHOẢN TỰ ĐỘNG THÀNH CÔNG
+              {isPending
+                ? "ĐƠN HÀNG ĐANG CHỜ XÁC NHẬN THANH TOÁN"
+                : "GIAO TÀI KHOẢN TỰ ĐỘNG THÀNH CÔNG"}
             </Badge>
-            <h1 className="text-2xl font-bold text-[#f4f7fb]">
-              Tài khoản của bạn đã sẵn sàng!
+            <h1 className={styles.resultTitle}>
+              {isPending
+                ? "Đã ghi nhận đơn hàng của bạn!"
+                : "Tài khoản của bạn đã sẵn sàng!"}
             </h1>
-            <p className="text-[13px] text-[#8b97ae]">
+            <p className={styles.resultSubtitle}>
               Mã đơn hàng:{" "}
-              <span className="font-mono font-bold text-[#00d4ff]">
+              <span className={styles.orderIdHighlight}>
                 {result.order.id}
               </span>{" "}
-              • Đã đồng bộ về email{" "}
-              <span className="font-mono text-[#f4f7fb]">
+              {isPending
+                ? "• Tài khoản sẽ được giao sau khi Admin xác nhận thanh toán, gửi về email "
+                : "• Đã đồng bộ về email "}
+              <span className={styles.deliveryEmailHighlight}>
                 {result.order.deliveryEmail}
               </span>
             </p>
           </div>
 
-          {/* Instant Delivered Credentials */}
-          <div className="space-y-3">
+          <div className={styles.credentialsList}>
             {result.credentials.map((cred) => (
-              <div
-                key={cred.id}
-                className="p-4 rounded-[12px] bg-[#0b0e14] border border-[#232a3c] space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <KeyRound className="size-4 text-[#00d4ff]" />
-                    <span className="text-[14px] font-bold text-[#f4f7fb]">
+              <div key={cred.id} className={styles.credentialCard}>
+                <div className={styles.credentialCardHeader}>
+                  <div className={styles.credentialProductTitle}>
+                    <KeyRound className={styles.keyIcon} />
+                    <span className={styles.credentialProductName}>
                       {cred.productName}
                     </span>
                   </div>
@@ -196,32 +217,32 @@ export default function CheckoutPage() {
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
-                  <div className="p-2.5 rounded-[8px] bg-[#11141c] border border-[#1e2433] flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[#647087] text-[10px] font-mono uppercase">
+                <div className={styles.credentialFieldsGrid}>
+                  <div className={styles.credentialFieldBox}>
+                    <div className={styles.credentialFieldContent}>
+                      <p className={styles.credentialFieldLabel}>
                         Email đăng nhập / Nâng cấp
                       </p>
-                      <p className="font-mono text-[#f4f7fb] truncate">
+                      <p className={styles.credentialEmailValue}>
                         {cred.loginEmail}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => copyText(cred.loginEmail, "Email")}
-                      className="p-1.5 rounded-[6px] hover:bg-[#1e2433] text-[#00d4ff] cursor-pointer"
+                      className={styles.copyButton}
                     >
-                      <Copy className="size-3.5" />
+                      <Copy className={styles.copyIcon} />
                     </button>
                   </div>
 
                   {cred.loginPassword && (
-                    <div className="p-2.5 rounded-[8px] bg-[#11141c] border border-[#1e2433] flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[#647087] text-[10px] font-mono uppercase">
+                    <div className={styles.credentialFieldBox}>
+                      <div className={styles.credentialFieldContent}>
+                        <p className={styles.credentialFieldLabel}>
                           Mật khẩu
                         </p>
-                        <p className="font-mono text-[#00d4ff] truncate">
+                        <p className={styles.credentialPasswordValue}>
                           {cred.loginPassword}
                         </p>
                       </div>
@@ -230,35 +251,35 @@ export default function CheckoutPage() {
                         onClick={() =>
                           copyText(cred.loginPassword!, "Mật khẩu")
                         }
-                        className="p-1.5 rounded-[6px] hover:bg-[#1e2433] text-[#00d4ff] cursor-pointer"
+                        className={styles.copyButton}
                       >
-                        <Copy className="size-3.5" />
+                        <Copy className={styles.copyIcon} />
                       </button>
                     </div>
                   )}
                 </div>
 
                 {cred.profilePin && (
-                  <p className="text-[12px] font-mono text-amber-400">
+                  <p className={styles.profilePinNote}>
                     {cred.profilePin}
                   </p>
                 )}
 
-                <p className="text-[12px] text-[#8b97ae]">
+                <p className={styles.activationNote}>
                   {cred.activationNote}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Link href="/account?tab=vault" className="flex-1">
-              <Button variant="primary" className="w-full">
+          <div className={styles.resultActions}>
+            <Link href="/account?tab=vault" className={styles.actionLink}>
+              <Button variant="primary" className={styles.fullWidthButton}>
                 Mở Kho Tài Khoản của tôi
               </Button>
             </Link>
-            <Link href="/products" className="flex-1">
-              <Button variant="outline" className="w-full">
+            <Link href="/products" className={styles.actionLink}>
+              <Button variant="outline" className={styles.fullWidthButton}>
                 Tiếp tục mua thêm
               </Button>
             </Link>
@@ -270,14 +291,14 @@ export default function CheckoutPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-[70vh] bg-[#06070a] flex flex-col items-center justify-center p-8 text-center space-y-4">
-        <div className="size-16 rounded-full bg-[#11141c] border border-[#1e2433] flex items-center justify-center text-[#647087]">
-          <ShoppingBag className="size-7" />
+      <div className={styles.emptyPage}>
+        <div className={styles.emptyIconBadge}>
+          <ShoppingBag className={styles.emptyBagIcon} />
         </div>
-        <h1 className="text-2xl font-bold text-[#f4f7fb]">
+        <h1 className={styles.emptyTitle}>
           Giỏ tài khoản đang trống
         </h1>
-        <p className="text-[14px] text-[#8b97ae] max-w-md">
+        <p className={styles.emptyDescription}>
           Chọn ngay gói Gemini Pro chính chủ hoặc tham gia nhóm mua chung để tiết kiệm tới 75%.
         </p>
         <Link href="/products">
@@ -288,33 +309,28 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#06070a] text-[#f4f7fb] py-10 px-5 lg:px-12">
-      <div className="max-w-[1312px] mx-auto space-y-8">
-        <div className="pb-5 border-b border-[#1e2433]">
-          <span className="text-[11px] font-mono font-bold tracking-widest text-[#00d4ff] uppercase">
+    <div className={styles.pageWrapper}>
+      <div className={styles.pageContainer}>
+        <div className={styles.pageHeader}>
+          <span className={styles.eyebrow}>
             THANH TOÁN & KÍCH HOẠT TỰ ĐỘNG
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1">
+          <h1 className={styles.pageTitle}>
             Hoàn tất đơn tài khoản của bạn
           </h1>
         </div>
 
-        <form
-          onSubmit={handleSubmitOrder}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
-        >
-          {/* Left Form */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Digital Delivery Info */}
-            <div className="bg-[#11141c] border border-[#1e2433] rounded-[14px] p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <Zap className="size-5 text-[#00d4ff]" />
-                <h2 className="text-[16px] font-bold text-[#f4f7fb]">
+        <form onSubmit={handleSubmitOrder} className={styles.checkoutForm}>
+          <div className={styles.formColumn}>
+            <div className={styles.formSectionCard}>
+              <div className={styles.sectionHeadingRow}>
+                <Zap className={styles.sectionIcon} />
+                <h2 className={styles.sectionHeading}>
                   1. Thông tin nhận tài khoản & bảo hành
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className={styles.inputGrid}>
                 <Input
                   label="Email nhận tài khoản / Lời mời nâng cấp"
                   type="email"
@@ -340,16 +356,15 @@ export default function CheckoutPage() {
               />
             </div>
 
-            {/* Payment Method */}
-            <div className="bg-[#11141c] border border-[#1e2433] rounded-[14px] p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <CreditCard className="size-5 text-[#00d4ff]" />
-                <h2 className="text-[16px] font-bold text-[#f4f7fb]">
+            <div className={styles.formSectionCard}>
+              <div className={styles.sectionHeadingRow}>
+                <CreditCard className={styles.sectionIcon} />
+                <h2 className={styles.sectionHeading}>
                   2. Phương thức thanh toán tự động 24/7
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={styles.paymentGrid}>
                 {[
                   {
                     id: "VIETQR" as const,
@@ -384,18 +399,17 @@ export default function CheckoutPage() {
                     key={pm.id}
                     type="button"
                     onClick={() => setPaymentMethod(pm.id)}
-                    className={`p-4 rounded-[12px] border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                      paymentMethod === pm.id
-                        ? "border-[#00d4ff] bg-[#00d4ff]/10"
-                        : "border-[#1e2433] bg-[#0b0e14] hover:border-[#2d364c]"
-                    }`}
+                    className={cn(
+                      styles.paymentOption,
+                      paymentMethod === pm.id && styles.paymentOptionActive
+                    )}
                   >
-                    <pm.icon className="size-5 text-[#00d4ff] shrink-0 mt-0.5" />
+                    <pm.icon className={styles.paymentOptionIcon} />
                     <div>
-                      <p className="text-[13px] font-bold text-[#f4f7fb]">
+                      <p className={styles.paymentOptionLabel}>
                         {pm.label}
                       </p>
-                      <p className="text-[11px] text-[#8b97ae] mt-0.5">
+                      <p className={styles.paymentOptionDesc}>
                         {pm.desc}
                       </p>
                     </div>
@@ -405,20 +419,19 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Right Order Summary */}
-          <aside className="lg:col-span-5 bg-[#11141c] border border-[#232a3c] rounded-[16px] p-6 space-y-5 lg:sticky lg:top-[100px]">
-            <h2 className="text-[16px] font-bold text-[#f4f7fb] pb-3 border-b border-[#1e2433]">
+          <aside className={styles.summaryAside}>
+            <h2 className={styles.summaryTitle}>
               Chi tiết đơn hàng ({cart.reduce((s, i) => s + i.quantity, 0)} gói)
             </h2>
 
-            <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+            <div className={styles.cartItemList}>
               {cart.map((item) => {
                 const product = products.find((p) => p.id === item.productId);
                 if (!product) return null;
                 return (
                   <div
                     key={`${item.productId}-${item.variantId}`}
-                    className="flex items-center gap-3"
+                    className={styles.cartItemRow}
                   >
                     <ServiceArtwork
                       brandCode={product.brandCode}
@@ -427,15 +440,15 @@ export default function CheckoutPage() {
                       category={product.category}
                       size="sm"
                     />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-[#f4f7fb] truncate">
+                    <div className={styles.cartItemInfo}>
+                      <p className={styles.cartItemName}>
                         {product.name}
                       </p>
-                      <p className="text-[11px] font-mono text-[#8b97ae] truncate">
+                      <p className={styles.cartItemMeta}>
                         SL: {item.quantity} • {item.variantLabel}
                       </p>
                     </div>
-                    <span className="text-[13px] font-mono font-bold text-[#f4f7fb] shrink-0">
+                    <span className={styles.cartItemPrice}>
                       {formatCurrency(item.unitPrice * item.quantity)}
                     </span>
                   </div>
@@ -443,63 +456,70 @@ export default function CheckoutPage() {
               })}
             </div>
 
-            {/* Promo */}
-            <div className="pt-3 border-t border-[#1e2433] space-y-2">
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="size-4 text-[#647087] absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className={styles.promoSection}>
+              <div className={styles.promoRow}>
+                <div className={styles.promoInputWrap}>
+                  <Tag className={styles.promoTagIcon} />
                   <input
                     type="text"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value)}
                     placeholder="Mã giảm: GEMINIPRO, KTSHARE10..."
-                    className="w-full h-10 pl-9 pr-3 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[13px] font-mono uppercase text-[#f4f7fb] placeholder:text-[#647087] outline-none focus:border-[#00d4ff]"
+                    className={styles.promoInput}
                   />
                 </div>
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="h-10"
+                  className={styles.promoApplyButton}
                   onClick={handleApplyPromo}
                 >
                   Áp dụng
                 </Button>
               </div>
               {appliedPromo && promoObj && (
-                <p className="text-[11px] text-emerald-400 font-medium">
+                <p className={styles.promoAppliedNote}>
                   Đã áp dụng {appliedPromo}: {promoObj.label}
                 </p>
               )}
             </div>
 
-            {/* Totals */}
-            <div className="space-y-2 pt-3 border-t border-[#1e2433] text-[13px]">
-              <div className="flex justify-between text-[#8b97ae]">
+            <div className={styles.totalsSection}>
+              <div className={styles.totalRowMuted}>
                 <span>Tạm tính</span>
-                <span className="font-mono">{formatCurrency(cartSubtotal)}</span>
+                <span className={styles.monoValue}>{formatCurrency(cartSubtotal)}</span>
               </div>
-              <div className="flex justify-between text-emerald-400">
+              <div className={styles.totalRowDiscount}>
                 <span>Giảm giá ưu đãi</span>
-                <span className="font-mono">-{formatCurrency(discount)}</span>
+                <span className={styles.monoValue}>-{formatCurrency(discount)}</span>
               </div>
-              <div className="flex justify-between text-[#8b97ae]">
+              <div className={styles.totalRowMuted}>
                 <span>Phí giao tài khoản</span>
-                <span className="font-mono text-emerald-400">Miễn phí (0₫)</span>
+                <span className={styles.freeShippingValue}>Miễn phí (0₫)</span>
               </div>
-              <div className="flex justify-between items-baseline pt-3 border-t border-[#1e2433]">
-                <span className="text-[15px] font-bold text-[#f4f7fb]">
+              <div className={styles.grandTotalRow}>
+                <span className={styles.grandTotalLabel}>
                   Tổng thanh toán
                 </span>
-                <span className="text-2xl font-mono font-bold text-[#00d4ff]">
+                <span className={styles.grandTotalValue}>
                   {formatCurrency(grandTotal)}
                 </span>
               </div>
             </div>
 
             {error && (
-              <div className="p-3 rounded-[8px] bg-rose-500/12 border border-rose-500/30 text-[12px] text-rose-300">
+              <div className={styles.errorAlert}>
                 {error}
+              </div>
+            )}
+
+            {!currentUser && (
+              <div className={styles.loginNotice}>
+                <span>Bạn cần đăng nhập để đặt hàng.</span>
+                <Link href="/login" className={styles.loginNoticeLink}>
+                  Đăng nhập ngay
+                </Link>
               </div>
             )}
 
@@ -508,14 +528,14 @@ export default function CheckoutPage() {
               variant="primary"
               size="lg"
               disabled={submitting}
-              className="w-full"
-              rightIcon={<ArrowRight className="size-4.5" />}
+              className={styles.fullWidthButton}
+              rightIcon={<ArrowRight className={styles.submitArrowIcon} />}
             >
               {submitting ? "Đang xử lý đơn hàng..." : "Thanh toán & Nhận tài khoản ngay"}
             </Button>
 
-            <div className="flex items-center justify-center gap-2 text-[11px] text-[#8b97ae]">
-              <ShieldCheck className="size-4 text-[#00d4ff]" />
+            <div className={styles.trustFooter}>
+              <ShieldCheck className={styles.trustShieldIcon} />
               <span>Giao tự động 30 giây • Bảo hành 1 đổi 1 Full thời hạn</span>
             </div>
           </aside>

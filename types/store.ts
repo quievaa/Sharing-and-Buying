@@ -136,6 +136,8 @@ export interface DeliveredCredential {
 
 export interface OrderItem {
   productId: string;
+  variantId?: string;
+  sharingPoolId?: string;
   productName: string;
   brandCode: string;
   accentHex: string;

@@ -1,5 +1,9 @@
+// TypeScript / Next.js 16 route handler — GET/POST /api/orders (server-side pricing, atomic wallet, auth required)
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuth } from "@/lib/auth";
+import { fulfillOrderInTx } from "@/lib/order-fulfillment";
+import { PROMO_CODES } from "@/data/accounts";
 import {
   serializeCredential,
   serializeGmailStock,
@@ -8,52 +12,54 @@ import {
   serializeSharingPool,
   serializeUser,
 } from "@/lib/db-helpers";
-import type { AccountPlanType, OrderItem } from "@/types/store";
+import type { AccountPlanType } from "@/types/store";
 
 export const dynamic = "force-dynamic";
 
-function extractLeadingNumberBefore(
-  text: string,
-  keyword: string
-): number | null {
-  const idx = text.indexOf(keyword);
-  if (idx <= 0) return null;
-  let end = idx - 1;
-  while (end >= 0 && text[end] === " ") end -= 1;
-  let start = end;
-  while (start >= 0 && text[start] >= "0" && text[start] <= "9") start -= 1;
-  const digits = text.slice(start + 1, end + 1);
-  if (!digits) return null;
-  const parsed = Number.parseInt(digits, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
+const ALLOWED_PAYMENT_METHODS = ["VIETQR", "MOMO", "VNPAY", "WALLET_KT"] as const;
+type PaymentMethod = (typeof ALLOWED_PAYMENT_METHODS)[number];
 
-function parseDurationMonths(label: string): number {
-  const normalized = String(label || "").slice(0, 120).toLowerCase();
-  const years = extractLeadingNumberBefore(normalized, "năm");
-  if (years) return Math.min(years, 10) * 12;
-  const months = extractLeadingNumberBefore(normalized, "tháng");
-  if (months) return Math.min(months, 120);
-  return 1;
+interface CreateOrderItemPayload {
+  productId?: string;
+  variantId?: string;
+  variantLabel?: string;
+  quantity?: number;
+  upgradeEmail?: string;
+  sharingPoolId?: string;
 }
 
 interface CreateOrderPayload {
-  items: (OrderItem & { sharingPoolId?: string })[];
-  subtotal: number;
-  discount: number;
-  total: number;
-  paymentMethod: "VIETQR" | "MOMO" | "VNPAY" | "WALLET_KT";
-  deliveryEmail: string;
-  contactTelegram: string;
+  items?: CreateOrderItemPayload[];
+  paymentMethod?: string;
+  deliveryEmail?: string;
+  contactTelegram?: string;
   note?: string;
   promoCode?: string;
-  userId?: string;
   joinedPoolIds?: string[];
+}
+
+interface ResolvedItem {
+  productId: string;
+  productName: string;
+  brandCode: string;
+  accentHex: string;
+  variantLabel: string;
+  unitPrice: number;
+  quantity: number;
+  upgradeEmail: string | null;
+  planType: AccountPlanType;
+  hasWarranty: boolean;
+  sharingPoolId: string | null;
 }
 
 export async function GET() {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+    const { user } = auth;
+
     const rows = await prisma.order.findMany({
+      where: user.role === "ADMIN" ? undefined : { userId: user.id },
       include: { items: true },
       orderBy: { createdAt: "desc" },
     });
@@ -69,9 +75,23 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+    const { user } = auth;
+
     const payload = (await request.json()) as CreateOrderPayload;
 
-    if (!payload.deliveryEmail?.trim() || !payload.contactTelegram?.trim()) {
+    const paymentMethod = payload.paymentMethod as PaymentMethod;
+    if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+      return NextResponse.json(
+        { error: "Phương thức thanh toán không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const deliveryEmail = payload.deliveryEmail?.trim() ?? "";
+    const contactTelegram = payload.contactTelegram?.trim() ?? "";
+    if (!deliveryEmail || !contactTelegram) {
       return NextResponse.json(
         { error: "Vui lòng nhập Email nhận tài khoản và Telegram liên hệ." },
         { status: 400 }
@@ -85,216 +105,172 @@ export async function POST(request: Request) {
       );
     }
 
+    for (const item of payload.items) {
+      const qty = Number(item?.quantity);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+        return NextResponse.json(
+          { error: "Số lượng sản phẩm không hợp lệ (1 - 50)." },
+          { status: 400 }
+        );
+      }
+    }
+
     const orderId = `ORD-KT-${Math.floor(100000 + Math.random() * 900000)}`;
-    const now = new Date();
-    const nowIso = now.toISOString();
+    const nowIso = new Date().toISOString();
 
     const txResult = await prisma.$transaction(async (tx) => {
-      // Check wallet balance if paying via WALLET_KT
-      let updatedUserRow = null;
-      if (payload.paymentMethod === "WALLET_KT" && payload.userId) {
-        const user = await tx.user.findUnique({
-          where: { id: payload.userId },
-        });
-        if (!user) {
-          throw new Error("WALLET_USER_NOT_FOUND");
+      const requestedProductIds = [
+        ...new Set(
+          payload.items!
+            .map((it) => it.productId)
+            .filter((id): id is string => typeof id === "string" && id !== "")
+        ),
+      ];
+      const requestedPoolIds = [
+        ...new Set(
+          payload.items!
+            .map((it) => it.sharingPoolId)
+            .filter((id): id is string => typeof id === "string" && id !== "")
+        ),
+      ];
+
+      const [dbProducts, dbPools] = await Promise.all([
+        tx.product.findMany({
+          where: { id: { in: requestedProductIds } },
+          include: { variants: true },
+        }),
+        tx.sharingPool.findMany({ where: { id: { in: requestedPoolIds } } }),
+      ]);
+      const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+      const poolMap = new Map(dbPools.map((p) => [p.id, p]));
+
+      // Resolve every item's authoritative price/metadata from the DB — client prices are ignored.
+      const resolvedItems: ResolvedItem[] = [];
+      for (const item of payload.items!) {
+        const quantity = Number(item.quantity);
+        const upgradeEmail = item.upgradeEmail?.trim() || null;
+
+        if (item.sharingPoolId) {
+          const pool = poolMap.get(item.sharingPoolId);
+          if (!pool || pool.filledSlots >= pool.totalSlots) {
+            throw new Error("INVALID_ORDER_ITEM");
+          }
+          resolvedItems.push({
+            productId: pool.productId,
+            productName: pool.serviceName,
+            brandCode: pool.brandCode,
+            accentHex: pool.accentHex,
+            variantLabel: `Share Slot • ${pool.planName} (${pool.durationLabel})`,
+            unitPrice: pool.pricePerSlot,
+            quantity,
+            upgradeEmail,
+            planType: "SHARED_SLOT",
+            hasWarranty: true,
+            sharingPoolId: pool.id,
+          });
+          continue;
         }
-        if (user.walletBalance < payload.total) {
-          throw new Error("INSUFFICIENT_WALLET_BALANCE");
+
+        const product = item.productId ? productMap.get(item.productId) : undefined;
+        if (!product) throw new Error("INVALID_ORDER_ITEM");
+
+        const variant =
+          product.variants.find((v) => v.id === item.variantId) ??
+          product.variants.find((v) => v.label === item.variantLabel);
+        if (product.variants.length > 0 && !variant) {
+          throw new Error("INVALID_ORDER_ITEM");
         }
-        updatedUserRow = await tx.user.update({
-          where: { id: user.id },
-          data: { walletBalance: Math.max(0, user.walletBalance - payload.total) },
+
+        resolvedItems.push({
+          productId: product.id,
+          productName: product.name,
+          brandCode: product.brandCode,
+          accentHex: product.accentHex,
+          variantLabel: variant ? variant.label : "Gói tiêu chuẩn",
+          unitPrice: variant ? variant.price : product.price,
+          quantity,
+          upgradeEmail,
+          planType: (variant?.planType ?? product.accountType) as AccountPlanType,
+          hasWarranty: variant ? variant.hasWarranty : product.hasWarranty,
+          sharingPoolId: null,
         });
       }
 
-      // Fetch referenced products & available Gmail stock inside transaction
-      const productIds = [...new Set(payload.items.map((it) => it.productId))];
-      const dbProducts = await tx.product.findMany({
-        where: { id: { in: productIds } },
-      });
-      const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+      const serverSubtotal = resolvedItems.reduce(
+        (sum, it) => sum + it.unitPrice * it.quantity,
+        0
+      );
+      const promoKey = payload.promoCode?.trim().toUpperCase() ?? "";
+      const promo = promoKey ? PROMO_CODES[promoKey] : undefined;
+      const serverDiscount = promo
+        ? Math.min(
+            promo.maxDiscount,
+            Math.round((serverSubtotal * promo.percent) / 100)
+          )
+        : 0;
+      const serverTotal = Math.max(0, serverSubtotal - serverDiscount);
 
-      const availableGmails = await tx.gmailStock.findMany({
-        where: { status: "AVAILABLE" },
-        orderBy: { addedAt: "asc" },
-      });
-      let gmailCursor = 0;
-      const consumedGmailIds: string[] = [];
+      // Atomic wallet deduction bound to the authenticated user only.
+      let updatedUserRow = null;
+      if (paymentMethod === "WALLET_KT") {
+        const deduct = await tx.user.updateMany({
+          where: { id: user.id, walletBalance: { gte: serverTotal } },
+          data: { walletBalance: { decrement: serverTotal } },
+        });
+        if (deduct.count === 0) throw new Error("INSUFFICIENT_WALLET_BALANCE");
+        updatedUserRow = await tx.user.findUnique({ where: { id: user.id } });
+      }
 
-      // Create Order + OrderItems
+      const initialStatus = paymentMethod === "WALLET_KT" ? "DELIVERED" : "PENDING";
+
       const orderRow = await tx.order.create({
         data: {
           id: orderId,
-          userId: payload.userId ?? null,
+          userId: user.id,
           createdAt: nowIso,
-          status: "DELIVERED",
-          subtotal: Math.max(0, Math.round(payload.subtotal)),
-          discount: Math.max(0, Math.round(payload.discount)),
-          total: Math.max(0, Math.round(payload.total)),
-          paymentMethod: payload.paymentMethod,
-          deliveryEmail: payload.deliveryEmail.trim(),
-          contactTelegram: payload.contactTelegram.trim(),
+          status: initialStatus,
+          subtotal: serverSubtotal,
+          discount: serverDiscount,
+          total: serverTotal,
+          paymentMethod,
+          deliveryEmail,
+          contactTelegram,
           note: payload.note?.trim() || null,
-          promoCode: payload.promoCode?.trim() || null,
+          promoCode: promo ? promoKey : null,
           items: {
-            create: payload.items.map((item) => ({
-              productId: item.productId,
-              productName: item.productName,
-              brandCode: item.brandCode,
-              accentHex: item.accentHex,
-              variantLabel: item.variantLabel,
-              unitPrice: Math.max(0, Math.round(item.unitPrice)),
-              quantity: Math.max(1, Math.floor(item.quantity)),
-              upgradeEmail: item.upgradeEmail ?? null,
-              planType: item.planType ?? null,
-              hasWarranty: item.hasWarranty !== false,
-              sharingPoolId: item.sharingPoolId ?? null,
+            create: resolvedItems.map((it) => ({
+              productId: it.productId,
+              productName: it.productName,
+              brandCode: it.brandCode,
+              accentHex: it.accentHex,
+              variantLabel: it.variantLabel,
+              unitPrice: it.unitPrice,
+              quantity: it.quantity,
+              upgradeEmail: it.upgradeEmail,
+              planType: it.planType,
+              hasWarranty: it.hasWarranty,
+              sharingPoolId: it.sharingPoolId,
             })),
           },
         },
         include: { items: true },
       });
 
-      // Deliver credentials
-      const createdCredentials = [];
-      let credSeq = 0;
+      // PENDING orders (VietQR / MoMo / VNPay) are fulfilled later by an admin.
+      const createdCredentials =
+        initialStatus === "DELIVERED"
+          ? await fulfillOrderInTx(tx, orderRow, payload.joinedPoolIds ?? [])
+          : [];
 
-      for (const item of payload.items) {
-        const prod = productMap.get(item.productId);
-        const expires = new Date(now);
-        const addMonths = parseDurationMonths(item.variantLabel);
-        expires.setMonth(expires.getMonth() + addMonths);
-
-        const resolvedPlanType: AccountPlanType =
-          (item.planType as AccountPlanType | undefined) ??
-          (prod?.accountType as AccountPlanType | undefined) ??
-          "PRIVATE_ACCOUNT";
-        const resolvedHasWarranty =
-          item.hasWarranty !== undefined
-            ? item.hasWarranty
-            : prod?.hasWarranty !== false;
-        const isOwnerUpgrade = resolvedPlanType === "UPGRADE_OWNER";
-        const isShared = resolvedPlanType === "SHARED_SLOT";
-
-        // For PRIVATE_ACCOUNT, issue 1 credential per quantity unit so each Gmail nick is delivered separately
-        const unitIterations =
-          !isOwnerUpgrade && !isShared ? Math.max(1, item.quantity) : 1;
-
-        for (let u = 0; u < unitIterations; u += 1) {
-          let assignedEmail = item.upgradeEmail || payload.deliveryEmail.trim();
-          let assignedPassword: string | null = null;
-          let assignedNote = "";
-
-          if (isOwnerUpgrade) {
-            assignedNote = `Đã ghi nhận yêu cầu Add Family chính chủ cho ${assignedEmail}. Chủ shop sẽ gửi lời mời vào hộp thư trong 5 - 15 phút.`;
-          } else if (isShared) {
-            assignedNote =
-              "Đã giữ slot nhóm mua chung. Lời mời kích hoạt sẽ được gửi vào email của bạn.";
-          } else {
-            const stockItem = availableGmails[gmailCursor];
-            if (stockItem) {
-              gmailCursor += 1;
-              consumedGmailIds.push(stockItem.id);
-              assignedEmail = stockItem.email;
-              assignedPassword = stockItem.password;
-              assignedNote =
-                "Tài khoản Gmail cấp riêng đã xuất từ kho KT. Vui lòng đổi mật khẩu & bật 2FA ngay sau khi đăng nhập (gói không bảo hành).";
-            } else {
-              assignedEmail = "Đang chờ chủ shop xuất Gmail...";
-              assignedPassword = null;
-              assignedNote =
-                "Kho Gmail xuất tự động tạm hết. Chủ shop sẽ giao tài khoản trực tiếp qua Telegram / Kho Tài Khoản trong 5 - 15 phút.";
-            }
-          }
-
-          const credRow = await tx.deliveredCredential.create({
-            data: {
-              id: `vlt-${Date.now()}-${credSeq}`,
-              orderId,
-              productId: item.productId,
-              productName: item.productName,
-              brandCode: item.brandCode,
-              accentHex: item.accentHex,
-              variantLabel: item.variantLabel,
-              accountType: resolvedPlanType,
-              loginEmail: assignedEmail,
-              loginPassword: assignedPassword,
-              profilePin: isShared
-                ? `Nhóm Family #01 • Slot 0${(credSeq % 4) + 1}`
-                : null,
-              activationNote: assignedNote,
-              activatedAt: nowIso,
-              expiresAt: expires.toISOString(),
-              hasWarranty: resolvedHasWarranty,
-              status: "ACTIVE",
-            },
-          });
-          createdCredentials.push(credRow);
-          credSeq += 1;
-        }
-      }
-
-      // Mark popped GmailStock rows as SOLD
-      if (consumedGmailIds.length > 0) {
-        await tx.gmailStock.updateMany({
-          where: { id: { in: consumedGmailIds } },
-          data: {
-            status: "SOLD",
-            soldToOrderId: orderId,
-            soldAt: nowIso,
-          },
-        });
-      }
-
-      // Update Product soldCount & stock
-      for (const pid of productIds) {
-        const qtyBought = payload.items
-          .filter((it) => it.productId === pid)
-          .reduce((sum, it) => sum + Math.max(1, it.quantity), 0);
-        const existingProd = productMap.get(pid);
-        if (existingProd && qtyBought > 0) {
-          await tx.product.update({
-            where: { id: pid },
-            data: {
-              soldCount: existingProd.soldCount + qtyBought,
-              stock: Math.max(0, existingProd.stock - qtyBought),
-            },
-          });
-        }
-      }
-
-      // Increment SharingPool filledSlots if any
-      const poolIds = [
-        ...new Set(
-          [
-            ...(payload.joinedPoolIds ?? []),
-            ...payload.items
-              .map((it) => it.sharingPoolId)
-              .filter((x): x is string => Boolean(x)),
-          ].filter(Boolean)
-        ),
-      ];
-      for (const poolId of poolIds) {
-        const pool = await tx.sharingPool.findUnique({ where: { id: poolId } });
-        if (pool) {
-          await tx.sharingPool.update({
-            where: { id: poolId },
-            data: {
-              filledSlots: Math.min(pool.totalSlots, pool.filledSlots + 1),
-            },
-          });
-        }
-      }
-
-      // Return refreshed slices so client stays 100% synced with SQLite
       const [productsRaw, poolsRaw, gmailStockRaw] = await Promise.all([
         tx.product.findMany({
           include: { variants: true, reviews: true },
           orderBy: { createdAt: "desc" },
         }),
         tx.sharingPool.findMany({ orderBy: { createdAt: "desc" } }),
-        tx.gmailStock.findMany({ orderBy: { addedAt: "desc" } }),
+        user.role === "ADMIN"
+          ? tx.gmailStock.findMany({ orderBy: { addedAt: "desc" } })
+          : Promise.resolve(null),
       ]);
 
       return {
@@ -302,7 +278,7 @@ export async function POST(request: Request) {
         credentials: createdCredentials.map(serializeCredential),
         products: productsRaw.map(serializeProduct),
         sharingPools: poolsRaw.map(serializeSharingPool),
-        gmailStock: gmailStockRaw.map(serializeGmailStock),
+        gmailStock: gmailStockRaw ? gmailStockRaw.map(serializeGmailStock) : undefined,
         updatedUser: updatedUserRow ? serializeUser(updatedUserRow) : null,
       };
     });
@@ -316,10 +292,13 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      if (error.message === "WALLET_USER_NOT_FOUND") {
+      if (error.message === "INVALID_ORDER_ITEM") {
         return NextResponse.json(
-          { error: "Không tìm thấy tài khoản Ví KT. Vui lòng đăng nhập lại." },
-          { status: 401 }
+          {
+            error:
+              "Có sản phẩm trong giỏ không còn hợp lệ hoặc đã hết slot. Vui lòng tải lại trang.",
+          },
+          { status: 400 }
         );
       }
     }

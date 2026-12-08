@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { AccountCategory } from "@/types/store";
 import { cn } from "@/lib/utils";
+import styles from "./service-artwork.module.css";
 
 interface ServiceArtworkProps {
   brandCode: string;
@@ -88,47 +89,32 @@ export function ServiceArtwork({
     provider.toLowerCase().includes("gemini") ||
     provider.toLowerCase().includes("google ai");
 
+  const accentVarStyle = {
+    "--artwork-accent": accentHex,
+  } as React.CSSProperties;
+
   if (size === "sm") {
     return (
-      <div
-        className={cn(
-          "size-12 rounded-[10px] relative overflow-hidden flex flex-col items-center justify-center border border-white/10 shrink-0",
-          className
-        )}
-        style={{
-          background: `radial-gradient(circle at 25% 20%, ${accentHex}38, #0b0e14 75%)`,
-        }}
-      >
+      <div className={cn(styles.thumb, className)} style={accentVarStyle}>
         {isGemini ? (
-          <GeminiSparkleIcon className="size-6" accentHex={accentHex} />
+          <GeminiSparkleIcon
+            className={styles.thumbSparkle}
+            accentHex={accentHex}
+          />
         ) : (
-          <span
-            className="font-mono font-extrabold text-[13px] tracking-tight"
-            style={{ color: accentHex }}
-          >
-            {brandCode}
-          </span>
+          <span className={styles.thumbCode}>{brandCode}</span>
         )}
       </div>
     );
   }
 
-  // Render full custom banner image if available
+  const sizeClass = size === "lg" ? styles.sizeLg : styles.sizeMd;
+
   if (image) {
     return (
-      <div
-        className={cn(
-          "relative w-full overflow-hidden select-none bg-[#07090e]",
-          size === "lg" ? "h-full min-h-[300px]" : "h-[215px]",
-          className
-        )}
-      >
-        <img
-          src={image}
-          alt={provider}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#11141c]/80 via-transparent to-black/25 pointer-events-none" />
+      <div className={cn(styles.imageContainer, sizeClass, className)}>
+        <img src={image} alt={provider} className={styles.bannerImage} />
+        <div className={styles.bannerScrim} />
       </div>
     );
   }
@@ -137,61 +123,38 @@ export function ServiceArtwork({
 
   return (
     <div
-      className={cn(
-        "relative w-full overflow-hidden flex items-center justify-center select-none bg-[#090b10]",
-        size === "lg" ? "h-full min-h-[300px]" : "h-[215px]",
-        className
-      )}
+      className={cn(styles.generatedContainer, sizeClass, className)}
+      style={accentVarStyle}
     >
-      <div
-        className="absolute inset-0 opacity-65 transition-opacity duration-500 group-hover:opacity-90"
-        style={{
-          background: `radial-gradient(ellipse 75% 70% at 50% 45%, ${accentHex}2a, transparent 72%)`,
-        }}
-      />
-      <div
-        className="absolute inset-0 opacity-35"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
-      <div
-        className="absolute top-0 inset-x-0 h-[2px] opacity-70"
-        style={{
-          background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
-        }}
-      />
+      <div className={styles.radialGlow} />
+      <div className={styles.gridBackdrop} />
+      <div className={styles.topAccentLine} />
 
-      <div className="relative z-10 flex flex-col items-center gap-3">
+      <div className={styles.centerStack}>
         <div
           className={cn(
-            "rounded-[18px] bg-[#0b0e14]/90 backdrop-blur-md border flex items-center justify-center shadow-[0_12px_36px_rgba(0,0,0,0.75)] transition-transform duration-300 group-hover:scale-105",
-            size === "lg" ? "size-24" : "size-[72px]"
+            styles.emblemCard,
+            size === "lg" ? styles.emblemLg : styles.emblemMd
           )}
-          style={{
-            borderColor: `${accentHex}55`,
-            boxShadow: `0 0 36px ${accentHex}22`,
-          }}
         >
           {isGemini ? (
             <GeminiSparkleIcon
-              className={cn(size === "lg" ? "size-12" : "size-9")}
+              className={size === "lg" ? styles.sparkleLg : styles.sparkleMd}
               accentHex={accentHex}
             />
           ) : (
-            <div className="flex flex-col items-center">
+            <div className={styles.iconStack}>
               <Icon
-                className={cn(size === "lg" ? "size-7 mb-1" : "size-5 mb-0.5")}
-                style={{ color: accentHex }}
+                className={cn(
+                  styles.categoryIcon,
+                  size === "lg" ? styles.categoryIconLg : styles.categoryIconMd
+                )}
               />
               <span
                 className={cn(
-                  "font-mono font-black tracking-wider leading-none",
-                  size === "lg" ? "text-[20px]" : "text-[16px]"
+                  styles.brandCodeText,
+                  size === "lg" ? styles.brandCodeLg : styles.brandCodeMd
                 )}
-                style={{ color: "#f4f7fb" }}
               >
                 {brandCode}
               </span>
@@ -199,15 +162,7 @@ export function ServiceArtwork({
           )}
         </div>
 
-        <span
-          className="px-2.5 py-0.5 rounded-[100px] bg-[#06070a]/80 border text-[10px] font-mono font-semibold uppercase tracking-widest"
-          style={{
-            borderColor: `${accentHex}40`,
-            color: accentHex,
-          }}
-        >
-          {provider}
-        </span>
+        <span className={styles.providerPill}>{provider}</span>
       </div>
     </div>
   );

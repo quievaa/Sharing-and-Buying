@@ -1,0 +1,1142 @@
+.page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface-bg);
+  color: var(--color-text-primary);
+}
+
+/* =========================================================================
+   1. HERO DISCOVERY SECTION
+   ========================================================================= */
+.heroSection {
+  position: relative;
+  width: 100%;
+  padding: 2.5rem 1.25rem 5rem;
+  background-color: var(--color-surface-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.heroGlow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.heroContainer {
+  position: relative;
+  max-width: 1312px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.heroStory {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 1.5rem;
+}
+
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(0, 212, 255, 0.1);
+  color: var(--color-brand-primary);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.12);
+}
+
+.heroEyebrowIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-brand-primary);
+}
+
+.heroTitle {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+}
+
+.heroTitleBreak {
+  display: none;
+}
+
+.heroTitleAccent {
+  background-image: linear-gradient(
+    to right,
+    var(--color-brand-primary),
+    #7dd3fc,
+    var(--color-text-primary)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.heroSubtitle {
+  font-size: 15px;
+  color: var(--color-text-muted);
+  max-width: 36rem;
+  line-height: 1.625;
+}
+
+.trustBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: 0.25rem;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.trustItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.trustIconBrand {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-brand-primary);
+}
+
+.trustIconSuccess {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #34d399;
+}
+
+.launchNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Spotlight Card */
+.spotlightCard {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-modal);
+  overflow: hidden;
+  border: 1px solid #252d40;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  background-color: var(--color-surface-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.spotlightMedia {
+  position: relative;
+  height: 245px;
+}
+
+.spotlightArtwork {
+  height: 100%;
+  min-height: 0;
+}
+
+.spotlightMediaOverlay {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 20;
+}
+
+.spotlightBadge {
+  backdrop-filter: blur(12px);
+  background-color: rgba(6, 7, 10, 0.85);
+}
+
+.stockChip {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-button);
+  background-color: rgba(6, 7, 10, 0.85);
+  border: 1px solid #252d40;
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.stockIn {
+  color: #34d399;
+}
+
+.stockOut {
+  color: #fb7185;
+}
+
+.spotlightBody {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.perkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.perkTag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 5px;
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+
+.spotlightName {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.375;
+}
+
+.spotlightFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.priceStrike {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.priceCurrent {
+  font-size: 1.25rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.priceUnit {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.spotlightActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.buyNowButton {
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-button);
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  transition: background-color 150ms ease;
+  cursor: pointer;
+}
+
+.buyNowButton:hover {
+  background-color: #38e0ff;
+}
+
+.buyNowButton:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.detailLink {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-button);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid #252d40;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: background-color 150ms ease;
+}
+
+.detailLink:hover {
+  background-color: #1a2030;
+}
+
+/* Search Bar */
+.searchBarShell {
+  width: 100%;
+  background-color: rgba(17, 20, 28, 0.95);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-modal);
+  padding: 1rem;
+  border: 1px solid #232a3c;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.searchForm {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.searchField {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--color-surface-elevated);
+  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle);
+  transition: border-color 150ms ease;
+}
+
+.searchField:focus-within {
+  border-color: rgba(0, 212, 255, 0.6);
+}
+
+.searchLabel {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.searchInputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.searchFieldIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.searchInput {
+  width: 100%;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.searchSelect {
+  width: 100%;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  outline: none;
+  cursor: pointer;
+}
+
+.searchSubmitWrap {
+  width: 100%;
+}
+
+.searchSubmitButton {
+  width: 100%;
+  height: 56px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.quickFiltersRow {
+  margin-top: 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+}
+
+.quickFiltersLabel {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.quickFilterChip {
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  background-color: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.quickFilterChip:hover {
+  background-color: var(--color-brand-tint);
+  color: var(--color-brand-primary);
+  border-color: rgba(0, 212, 255, 0.35);
+}
+
+/* =========================================================================
+   SHARED SECTION CONTAINERS & TYPOGRAPHY
+   ========================================================================= */
+.sectionElevated {
+  padding: 4rem 1.25rem;
+  background-color: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sectionDark {
+  padding: 4rem 1.25rem;
+  background-color: var(--color-surface-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sectionCompact {
+  padding: 3.5rem 1.25rem;
+  background-color: var(--color-surface-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sectionInner {
+  max-width: 1312px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.sectionInnerSpacious {
+  max-width: 1312px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sectionHeaderStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sectionEyebrow {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-brand-primary);
+  text-transform: uppercase;
+}
+
+.sectionTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.025em;
+}
+
+.sectionSubtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.sectionActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* =========================================================================
+   2. ACTIVE ACCOUNTS SECTION
+   ========================================================================= */
+.categoryTabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.categoryTab {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-button);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 150ms ease;
+  cursor: pointer;
+  flex-shrink: 0;
+  background-color: var(--color-surface-card);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.categoryTab:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.categoryTabActive {
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-on-primary);
+  border-color: transparent;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.25);
+}
+
+.categoryTabActive:hover {
+  color: var(--color-text-on-primary);
+  border-color: transparent;
+}
+
+.emptyCatalog {
+  padding: 2.5rem;
+  border-radius: 14px;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emptyCatalogTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.emptyCatalogDesc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.productGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+/* =========================================================================
+   3. 3-STEP ACTIVATION PROCESS
+   ========================================================================= */
+.centeredHeader {
+  text-align: center;
+  max-width: 36rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.stepCard {
+  padding: 1.5rem;
+  border-radius: 14px;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  position: relative;
+  transition: border-color 150ms ease;
+}
+
+.stepCard:hover {
+  border-color: rgba(0, 212, 255, 0.4);
+}
+
+.stepIconBox {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  background-color: var(--color-brand-tint);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  color: var(--color-brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepNumber {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  font-size: 1.5rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-border-subtle);
+}
+
+.stepTitle {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.stepDesc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+}
+
+/* =========================================================================
+   4. SHARING POOL PROMO
+   ========================================================================= */
+.poolGrid {
+  max-width: 1312px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.poolCard {
+  border-radius: var(--radius-modal);
+  background-color: var(--color-surface-card);
+  border: 1px solid #252d40;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.poolCardHeader {
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.poolIdentity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.poolTitleWrap {
+  min-width: 0;
+}
+
+.poolTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poolPlan {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poolBody {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.poolProgressBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.poolProgressHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.poolProgressLabel {
+  color: var(--color-text-muted);
+}
+
+.poolProgressCount {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.poolSlotsBar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.poolSlot {
+  height: 0.625rem;
+  border-radius: 9999px;
+}
+
+.poolSlotFilled {
+  background-color: var(--color-brand-primary);
+}
+
+.poolSlotOpen {
+  background-color: var(--color-border-subtle);
+  border: 1px dashed rgba(0, 212, 255, 0.4);
+}
+
+.poolRulesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.poolRuleItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.poolRuleIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: #34d399;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.poolFooter {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.poolPrice {
+  font-size: 1.25rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.poolPriceUnit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.poolStory {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  text-align: left;
+}
+
+.poolEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background-color: var(--color-brand-tint);
+  color: var(--color-brand-primary);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+.poolHeading {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.25;
+}
+
+.poolDesc {
+  font-size: 15px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+}
+
+.poolCtaWrap {
+  padding-top: 0.5rem;
+}
+
+/* =========================================================================
+   5. TRUST & WARRANTY COMMITMENTS
+   ========================================================================= */
+.trustHeader {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.trustSectionHeading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.trustGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.trustCard {
+  padding: 1.5rem;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.trustCardIcon {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-brand-primary);
+}
+
+.trustCardTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.trustCardDesc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+}
+
+/* =========================================================================
+   6. FAQ ACCORDION
+   ========================================================================= */
+.faqGrid {
+  max-width: 1312px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+.faqIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.faqDesc {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+}
+
+.faqList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.faqItem {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.faqTrigger {
+  width: 100%;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 1rem;
+  transition: background-color 150ms ease;
+  cursor: pointer;
+}
+
+.faqTrigger:hover {
+  background-color: #161b26;
+}
+
+.faqQuestion {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.faqIconOpen {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.faqIconClosed {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.faqAnswer {
+  padding: 0.5rem 1rem 1rem;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* =========================================================================
+   7. BOTTOM CTA BANNER
+   ========================================================================= */
+.ctaSection {
+  position: relative;
+  padding: 4rem 1.25rem;
+  background-image: linear-gradient(to right, #09121c, #0c1d2e, #09121c);
+  border-top: 1px solid rgba(0, 212, 255, 0.2);
+}
+
+.ctaInner {
+  max-width: 1312px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.ctaText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.ctaDesc {
+  font-size: 14px;
+  color: #94a3b8;
+  max-width: 36rem;
+}
+
+.ctaPromoCode {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.ctaActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Shared icon sizes */
+.iconSm {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.iconMd {
+  width: 1rem;
+  height: 1rem;
+}
+
+.iconLg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* =========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================= */
+@media (min-width: 640px) {
+  .heroTitle {
+    font-size: 2.25rem;
+  }
+
+  .heroTitleBreak {
+    display: inline;
+  }
+
+  .heroSubtitle {
+    font-size: 16px;
+  }
+
+  .searchBarShell {
+    padding: 1.25rem;
+  }
+
+  .searchForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .searchSubmitWrap {
+    grid-column: span 2 / span 2;
+  }
+
+  .sectionHeaderRow {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .sectionTitle {
+    font-size: 1.875rem;
+  }
+
+  .ctaInner {
+    flex-direction: row;
+  }
+
+  .ctaText {
+    text-align: left;
+  }
+}
+
+@media (min-width: 768px) {
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stepsGrid,
+  .trustGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroSection,
+  .sectionElevated,
+  .sectionDark,
+  .sectionCompact,
+  .ctaSection {
+    padding-left: 4rem;
+    padding-right: 4rem;
+  }
+
+  .heroGrid,
+  .poolGrid,
+  .faqGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .heroStory {
+    grid-column: span 7 / span 7;
+  }
+
+  .heroTitle {
+    font-size: 48px;
+  }
+
+  .spotlightCard,
+  .poolCard,
+  .faqIntro {
+    grid-column: span 5 / span 5;
+  }
+
+  .poolStory,
+  .faqList {
+    grid-column: span 7 / span 7;
+  }
+
+  .searchForm {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .searchSubmitWrap {
+    grid-column: span 1 / span 1;
+  }
+
+  .productGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

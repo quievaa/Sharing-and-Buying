@@ -1,7 +1,10 @@
+// TypeScript / Next.js 16 route handler — POST /api/auth/register (role from ADMIN_EMAIL only)
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { serializeUser } from "@/lib/db-helpers";
+import { isConfiguredAdminEmail, setSessionCookie } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
@@ -38,8 +41,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const totalUsers = await prisma.user.count();
-    const role = totalUsers === 0 ? "ADMIN" : "CUSTOMER";
+    // Only emails listed in ADMIN_EMAIL receive ADMIN; everyone else is always CUSTOMER.
+    const role = isConfiguredAdminEmail(email) ? "ADMIN" : "CUSTOMER";
     const memberTier = role === "ADMIN" ? "ADMIN" : "VIP";
 
     const initials = fullName
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
 
     const created = await prisma.user.create({
       data: {
-        id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        id: `usr-${Date.now()}-${randomUUID().slice(0, 8)}`,
         fullName,
         email,
         passwordHash,
@@ -67,7 +70,12 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ user: serializeUser(created) }, { status: 201 });
+    const response = NextResponse.json(
+      { user: serializeUser(created) },
+      { status: 201 }
+    );
+    setSessionCookie(response, created);
+    return response;
   } catch (error) {
     console.error("[POST /api/auth/register]", error);
     return NextResponse.json(

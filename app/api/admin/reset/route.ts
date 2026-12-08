@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { INITIAL_ACCOUNTS } from "@/data/accounts";
 import {
   buildProductCreateInput,
@@ -8,6 +9,9 @@ import {
 
 export async function POST() {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const products = await prisma.$transaction(async (tx) => {
       await tx.deliveredCredential.deleteMany();
       await tx.orderItem.deleteMany();
