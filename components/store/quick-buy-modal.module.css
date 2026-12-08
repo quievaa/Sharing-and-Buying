@@ -1,0 +1,243 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .planGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.planOption {
+  padding: 1rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-elevated);
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.planOption:hover {
+  border-color: var(--color-border-strong);
+}
+
+.planOptionActive {
+  border-color: var(--color-brand-primary);
+  background-color: rgba(0, 212, 255, 0.1);
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.1);
+}
+
+.planHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.planTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.familyIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-brand-primary);
+}
+
+.mailIcon {
+  width: 1rem;
+  height: 1rem;
+  color: #34d399;
+}
+
+.planDescription {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.625;
+}
+
+.durationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+@media (min-width: 640px) {
+  .durationGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.durationOption {
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-elevated);
+  color: #94a3b8;
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.durationOption:hover {
+  border-color: var(--color-border-strong);
+}
+
+.durationOptionActive {
+  border-color: var(--color-brand-primary);
+  background-color: rgba(0, 212, 255, 0.12);
+  color: var(--color-text-primary);
+}
+
+.durationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.durationLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.saveBadge {
+  font-size: 10px;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+}
+
+.durationPrice {
+  font-size: 14px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.emailCard {
+  padding: 0.875rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+.warrantyBanner {
+  padding: 0.875rem;
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 12px;
+}
+
+.warrantyCovered {
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #6ee7b7;
+}
+
+.warrantyUncovered {
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fcd34d;
+}
+
+.warrantyIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warrantyIconSuccess {
+  color: #34d399;
+}
+
+.warrantyIconWarning {
+  color: #fbbf24;
+}
+
+.summaryBar {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .summaryBar {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.originalPriceRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.originalPrice {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+
+.totalPrice {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.actionIcon {
+  width: 1rem;
+  height: 1rem;
+}

@@ -1,0 +1,216 @@
+.thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+  background: radial-gradient(
+    circle at 25% 20%,
+    color-mix(in srgb, var(--artwork-accent) 22%, transparent),
+    var(--color-surface-elevated) 75%
+  );
+}
+
+.thumbSparkle {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.thumbCode {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.025em;
+  color: var(--artwork-accent);
+}
+
+.imageContainer {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+  background-color: #07090e;
+}
+
+.sizeMd {
+  height: 215px;
+}
+
+.sizeLg {
+  height: 100%;
+  min-height: 300px;
+}
+
+.bannerImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+
+:global(.group:hover) .bannerImage {
+  transform: scale(1.03);
+}
+
+.bannerScrim {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to top,
+    rgba(17, 20, 28, 0.8),
+    transparent,
+    rgba(0, 0, 0, 0.25)
+  );
+  pointer-events: none;
+}
+
+.generatedContainer {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  background-color: #090b10;
+}
+
+.radialGlow {
+  position: absolute;
+  inset: 0;
+  opacity: 0.65;
+  transition: opacity 500ms ease;
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 45%,
+    color-mix(in srgb, var(--artwork-accent) 16%, transparent),
+    transparent 72%
+  );
+}
+
+:global(.group:hover) .radialGlow {
+  opacity: 0.9;
+}
+
+.gridBackdrop {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.topAccentLine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  opacity: 0.7;
+  background: linear-gradient(90deg, transparent, var(--artwork-accent), transparent);
+}
+
+.centerStack {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emblemCard {
+  border-radius: 18px;
+  background-color: rgba(11, 14, 20, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--artwork-accent) 33%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.75),
+    0 0 36px color-mix(in srgb, var(--artwork-accent) 13%, transparent);
+  transition: transform 300ms ease;
+}
+
+:global(.group:hover) .emblemCard {
+  transform: scale(1.05);
+}
+
+.emblemMd {
+  width: 72px;
+  height: 72px;
+}
+
+.emblemLg {
+  width: 6rem;
+  height: 6rem;
+}
+
+.sparkleMd {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.sparkleLg {
+  width: 3rem;
+  height: 3rem;
+}
+
+.iconStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.categoryIcon {
+  color: var(--artwork-accent);
+}
+
+.categoryIconMd {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-bottom: 2px;
+}
+
+.categoryIconLg {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 4px;
+}
+
+.brandCodeText {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--color-text-primary);
+}
+
+.brandCodeMd {
+  font-size: 16px;
+}
+
+.brandCodeLg {
+  font-size: 20px;
+}
+
+.providerPill {
+  padding: 2px 0.625rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(6, 7, 10, 0.8);
+  border: 1px solid color-mix(in srgb, var(--artwork-accent) 25%, transparent);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--artwork-accent);
+}

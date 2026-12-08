@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   TrendingUp,
   KeyRound,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { useStore } from "@/context/store-context";
 import {
+  cn,
   formatCurrency,
   formatDate,
   getAccountTypeLabel,
@@ -38,9 +40,12 @@ import type {
   DurationVariant,
   OrderStatus,
 } from "@/types/store";
+import styles from "./page.module.css";
 
 export default function AdminDashboardPage() {
   const {
+    currentUser,
+    dbLoading,
     products,
     orders,
     gmailStock,
@@ -225,22 +230,47 @@ export default function AdminDashboardPage() {
     if (added > 0) setBulkGmailInput("");
   }
 
+  if (dbLoading) {
+    return (
+      <div className={styles.loadingState}>Đang tải dữ liệu quản trị...</div>
+    );
+  }
+
+  if (currentUser?.role !== "ADMIN") {
+    return (
+      <div className={styles.unauthorizedState}>
+        <div className={styles.unauthorizedIconBadge}>
+          <ShieldCheck className={styles.unauthorizedIcon} />
+        </div>
+        <h1 className={styles.unauthorizedTitle}>
+          Bạn không có quyền truy cập trang quản trị
+        </h1>
+        <p className={styles.unauthorizedSubtitle}>
+          Trang này chỉ dành cho tài khoản Admin. Vui lòng đăng nhập bằng tài khoản quản trị.
+        </p>
+        <Link href="/login">
+          <Button variant="primary">Đăng nhập</Button>
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#06070a] text-[#f4f7fb] py-10 px-5 lg:px-12">
-      <div className="max-w-[1380px] mx-auto space-y-8">
+    <div className={styles.pageShell}>
+      <div className={styles.pageContainer}>
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1e2433]">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono font-bold text-[#00d4ff] uppercase tracking-widest">
-              <ShieldCheck className="size-4" />
+        <div className={styles.pageHeader}>
+          <div className={styles.headerTitleGroup}>
+            <div className={styles.portalEyebrow}>
+              <ShieldCheck className={styles.iconMd} />
               KT ADMIN PORTAL
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">
+            <h1 className={styles.pageTitle}>
               Quản trị gói tài khoản, kho Gmail & CSKH
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className={styles.headerActions}>
             <Button
               variant="outline"
               size="md"
@@ -253,7 +283,7 @@ export default function AdminDashboardPage() {
                   resetAllData();
                 }
               }}
-              leftIcon={<RotateCcw className="size-4" />}
+              leftIcon={<RotateCcw className={styles.iconMd} />}
             >
               Reset về trống (0)
             </Button>
@@ -261,7 +291,7 @@ export default function AdminDashboardPage() {
               variant="primary"
               size="md"
               onClick={() => setAddModalOpen(true)}
-              leftIcon={<Plus className="size-4" />}
+              leftIcon={<Plus className={styles.iconMd} />}
             >
               Thêm gói tài khoản mới
             </Button>
@@ -269,7 +299,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 4 KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className={styles.kpiGrid}>
           {[
             {
               label: "Doanh thu ghi nhận",
@@ -298,100 +328,94 @@ export default function AdminDashboardPage() {
               icon: Headset,
             },
           ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="p-5 rounded-[14px] bg-[#11141c] border border-[#1e2433] space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] text-[#8b97ae] font-medium">
-                  {kpi.label}
-                </span>
-                <div className="size-9 rounded-[8px] bg-[#00d4ff]/10 border border-[#00d4ff]/25 text-[#00d4ff] flex items-center justify-center">
-                  <kpi.icon className="size-4.5" />
+            <div key={kpi.label} className={styles.kpiCard}>
+              <div className={styles.kpiHeader}>
+                <span className={styles.kpiLabel}>{kpi.label}</span>
+                <div className={styles.kpiIconBox}>
+                  <kpi.icon className={styles.iconLg} />
                 </div>
               </div>
-              <p className="text-2xl font-mono font-bold text-[#f4f7fb]">
-                {kpi.value}
-              </p>
-              <p className="text-[11px] text-emerald-400 font-mono">{kpi.sub}</p>
+              <p className={styles.kpiValue}>{kpi.value}</p>
+              <p className={styles.kpiSub}>{kpi.sub}</p>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-2 flex-wrap border-b border-[#1e2433] pb-3">
+        <div className={styles.tabBar}>
           <button
             type="button"
             onClick={() => setActiveTab("ACCOUNTS")}
-            className={`px-4 py-2 rounded-[8px] text-[13px] font-semibold cursor-pointer transition-colors ${
+            className={cn(
+              styles.tabButton,
               activeTab === "ACCOUNTS"
-                ? "bg-[#00d4ff] text-[#031018]"
-                : "bg-[#11141c] text-[#8b97ae] border border-[#1e2433] hover:text-[#f4f7fb]"
-            }`}
+                ? styles.tabButtonActive
+                : styles.tabButtonIdle
+            )}
           >
             Gói tài khoản ({products.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("GMAIL_STOCK")}
-            className={`px-4 py-2 rounded-[8px] text-[13px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-2 ${
+            className={cn(
+              styles.tabButton,
               activeTab === "GMAIL_STOCK"
-                ? "bg-[#00d4ff] text-[#031018]"
-                : "bg-[#11141c] text-[#8b97ae] border border-[#1e2433] hover:text-[#f4f7fb]"
-            }`}
+                ? styles.tabButtonActive
+                : styles.tabButtonIdle
+            )}
           >
-            <Mail className="size-4" />
+            <Mail className={styles.iconMd} />
             <span>Kho Gmail cấp sẵn ({availableGmails.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("ORDERS")}
-            className={`px-4 py-2 rounded-[8px] text-[13px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-2 ${
+            className={cn(
+              styles.tabButton,
               activeTab === "ORDERS"
-                ? "bg-[#00d4ff] text-[#031018]"
-                : "bg-[#11141c] text-[#8b97ae] border border-[#1e2433] hover:text-[#f4f7fb]"
-            }`}
+                ? styles.tabButtonActive
+                : styles.tabButtonIdle
+            )}
           >
-            <ShoppingBag className="size-4" />
+            <ShoppingBag className={styles.iconMd} />
             <span>Đơn hàng ({orders.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("CSKH")}
-            className={`px-4 py-2 rounded-[8px] text-[13px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-2 ${
+            className={cn(
+              styles.tabButton,
               activeTab === "CSKH"
-                ? "bg-emerald-400 text-[#031018]"
-                : "bg-[#11141c] text-[#8b97ae] border border-[#1e2433] hover:text-[#f4f7fb]"
-            }`}
+                ? styles.tabButtonSupportActive
+                : styles.tabButtonIdle
+            )}
           >
-            <Headset className="size-4" />
+            <Headset className={styles.iconMd} />
             <span>CSKH từ AI ({supportTickets.length})</span>
           </button>
         </div>
 
         {/* TAB 1: PRODUCTS */}
         {activeTab === "ACCOUNTS" && (
-          <div className="bg-[#11141c] border border-[#1e2433] rounded-[14px] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[780px]">
+          <div className={styles.tableCard}>
+            <table className={styles.dataTable}>
               <thead>
-                <tr className="border-b border-[#1e2433] bg-[#0b0e14] text-[11px] font-mono uppercase tracking-wider text-[#647087]">
-                  <th className="py-3.5 px-5">Gói tài khoản</th>
-                  <th className="py-3.5 px-4">Hình thức</th>
-                  <th className="py-3.5 px-4">Giá từ</th>
-                  <th className="py-3.5 px-4">Số slot tồn</th>
-                  <th className="py-3.5 px-5 text-right">Thao tác</th>
+                <tr className={styles.tableHeadRow}>
+                  <th className={styles.tableHeaderEdge}>Gói tài khoản</th>
+                  <th className={styles.tableHeaderCell}>Hình thức</th>
+                  <th className={styles.tableHeaderCell}>Giá từ</th>
+                  <th className={styles.tableHeaderCell}>Số slot tồn</th>
+                  <th className={styles.tableHeaderRight}>Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1e2433] text-[13px]">
+              <tbody className={styles.tableBody}>
                 {products.map((p) => {
                   const planMeta = getAccountTypeLabel(p.accountType);
                   return (
-                    <tr
-                      key={p.id}
-                      className="hover:bg-[#151924] transition-colors"
-                    >
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-3">
+                    <tr key={p.id} className={styles.tableRow}>
+                      <td className={styles.tableCellEdge}>
+                        <div className={styles.productCellInner}>
                           <ServiceArtwork
                             brandCode={p.brandCode}
                             provider={p.provider}
@@ -400,65 +424,61 @@ export default function AdminDashboardPage() {
                             size="sm"
                           />
                           <div>
-                            <p className="font-semibold text-[#f4f7fb]">
-                              {p.name}
-                            </p>
-                            <p className="text-[11px] font-mono text-[#647087]">
+                            <p className={styles.productName}>{p.name}</p>
+                            <p className={styles.productSubMeta}>
                               {p.variants.length} mức giá kỳ hạn • Đã bán{" "}
                               {p.soldCount}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className={styles.tableCell}>
                         <Badge variant={planMeta.variant} size="sm">
                           {p.variants.length > 4
                             ? "Add Family & Cấp Mail"
                             : planMeta.shortLabel}
                         </Badge>
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#00d4ff]">
+                      <td className={styles.priceCell}>
                         {formatCurrency(p.price)}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="inline-flex items-center gap-2">
+                      <td className={styles.tableCell}>
+                        <div className={styles.stockStepper}>
                           <button
                             type="button"
                             onClick={() => updateProductStock(p.id, p.stock - 1)}
-                            className="size-7 rounded-[6px] bg-[#0b0e14] border border-[#232a3c] text-[#cbd5e1] hover:border-[#00d4ff] cursor-pointer"
+                            className={styles.stockButton}
                           >
                             -
                           </button>
-                          <span className="w-8 text-center font-mono font-bold">
-                            {p.stock}
-                          </span>
+                          <span className={styles.stockCount}>{p.stock}</span>
                           <button
                             type="button"
                             onClick={() => updateProductStock(p.id, p.stock + 1)}
-                            className="size-7 rounded-[6px] bg-[#0b0e14] border border-[#232a3c] text-[#cbd5e1] hover:border-[#00d4ff] cursor-pointer"
+                            className={styles.stockButton}
                           >
                             +
                           </button>
                         </div>
                       </td>
-                      <td className="py-3.5 px-5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className={styles.tableCellRight}>
+                        <div className={styles.rowActionGroup}>
                           <button
                             type="button"
                             onClick={() => openEditModal(p)}
-                            className="px-2.5 py-1.5 rounded-[8px] bg-[#00d4ff]/12 hover:bg-[#00d4ff]/25 border border-[#00d4ff]/30 text-[#00d4ff] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className={styles.editPriceButton}
                             title="Sửa thông tin & bảng giá"
                           >
-                            <Pencil className="size-3.5" />
+                            <Pencil className={styles.iconSm} />
                             <span>Sửa giá</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => deleteProduct(p.id)}
-                            className="p-2 rounded-[8px] text-[#8b97ae] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                            className={styles.dangerIconButton}
                             title="Xóa gói"
                           >
-                            <Trash2 className="size-4" />
+                            <Trash2 className={styles.iconMd} />
                           </button>
                         </div>
                       </td>
@@ -472,20 +492,17 @@ export default function AdminDashboardPage() {
 
         {/* TAB 2: BULK GMAIL STOCK POOL (email|password) */}
         {activeTab === "GMAIL_STOCK" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className={styles.gmailGrid}>
             {/* Import Box */}
-            <form
-              onSubmit={handleImportGmails}
-              className="lg:col-span-5 bg-[#11141c] border border-[#1e2433] rounded-[14px] p-5 space-y-4"
-            >
-              <div className="space-y-1">
-                <h2 className="text-[16px] font-bold text-[#f4f7fb] flex items-center gap-2">
-                  <Upload className="size-4.5 text-[#00d4ff]" />
+            <form onSubmit={handleImportGmails} className={styles.importCard}>
+              <div className={styles.importHeader}>
+                <h2 className={styles.importTitle}>
+                  <Upload className={styles.brandAccentIcon} />
                   Nhập danh sách Gmail cấp riêng
                 </h2>
-                <p className="text-[12px] text-[#8b97ae] leading-relaxed">
+                <p className={styles.importHelp}>
                   Dán mỗi dòng 1 tài khoản theo định dạng{" "}
-                  <code className="px-1.5 py-0.5 rounded bg-[#06070a] text-[#00d4ff] font-mono">
+                  <code className={styles.inlineCode}>
                     email@gmail.com|matkhau
                   </code>
                   . Khi khách mua gói <strong>Tài khoản mail cấp riêng</strong>, hệ thống tự động lấy 1 dòng sẵn kho để giao ngay.
@@ -499,24 +516,24 @@ export default function AdminDashboardPage() {
                 placeholder={
                   "gemini.acc01@gmail.com|MatKhau@123\ngemini.acc02@gmail.com|MatKhau@456"
                 }
-                className="w-full p-3.5 rounded-[10px] bg-[#0b0e14] border border-[#232a3c] font-mono text-[12px] text-[#f4f7fb] placeholder:text-[#647087] outline-none focus:border-[#00d4ff]"
+                className={styles.bulkTextarea}
               />
 
               <Button
                 type="submit"
                 variant="primary"
                 size="md"
-                className="w-full"
-                leftIcon={<Plus className="size-4" />}
+                className={styles.fullWidthButton}
+                leftIcon={<Plus className={styles.iconMd} />}
               >
                 Nhập vào kho Gmail tự động
               </Button>
             </form>
 
             {/* Stock List */}
-            <div className="lg:col-span-7 bg-[#11141c] border border-[#1e2433] rounded-[14px] overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#1e2433] flex items-center justify-between">
-                <h3 className="text-[15px] font-bold text-[#f4f7fb]">
+            <div className={styles.stockListCard}>
+              <div className={styles.stockListHeader}>
+                <h3 className={styles.stockListTitle}>
                   Danh sách Gmail trong kho ({gmailStock.length})
                 </h3>
                 <Badge variant="success" size="sm">
@@ -525,8 +542,8 @@ export default function AdminDashboardPage() {
               </div>
 
               {gmailStock.length === 0 ? (
-                <div className="p-10 text-center text-[13px] text-[#8b97ae] space-y-1">
-                  <p className="font-semibold text-[#f4f7fb]">
+                <div className={styles.stockEmptyState}>
+                  <p className={styles.stockEmptyTitle}>
                     Kho Gmail cấp riêng đang trống
                   </p>
                   <p>
@@ -534,17 +551,14 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#1e2433] max-h-[420px] overflow-y-auto">
+                <div className={styles.stockListScroll}>
                   {gmailStock.map((item) => {
                     const isShown = revealedStockIds.includes(item.id);
                     return (
-                      <div
-                        key={item.id}
-                        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-[#f4f7fb] truncate">
+                      <div key={item.id} className={styles.stockItemRow}>
+                        <div className={styles.stockItemMeta}>
+                          <div className={styles.stockItemTop}>
+                            <span className={styles.stockEmail}>
                               {item.email}
                             </span>
                             <Badge
@@ -560,15 +574,15 @@ export default function AdminDashboardPage() {
                                 : `Đã giao (${item.soldToOrderId})`}
                             </Badge>
                           </div>
-                          <p className="text-[12px] font-mono text-[#8b97ae]">
+                          <p className={styles.stockPasswordLine}>
                             Pass:{" "}
-                            <span className="text-[#00d4ff]">
+                            <span className={styles.stockPasswordValue}>
                               {isShown ? item.password : "••••••••••"}
                             </span>
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className={styles.stockItemActions}>
                           <button
                             type="button"
                             onClick={() =>
@@ -578,23 +592,23 @@ export default function AdminDashboardPage() {
                                   : [...prev, item.id]
                               )
                             }
-                            className="p-2 rounded-[8px] hover:bg-[#1a2030] text-[#8b97ae] hover:text-[#f4f7fb] cursor-pointer"
+                            className={styles.revealIconButton}
                             title="Hiện/Ẩn mật khẩu"
                           >
                             {isShown ? (
-                              <EyeOff className="size-4" />
+                              <EyeOff className={styles.iconMd} />
                             ) : (
-                              <Eye className="size-4" />
+                              <Eye className={styles.iconMd} />
                             )}
                           </button>
                           {item.status === "AVAILABLE" && (
                             <button
                               type="button"
                               onClick={() => deleteGmailStockItem(item.id)}
-                              className="p-2 rounded-[8px] text-[#8b97ae] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                              className={styles.dangerIconButton}
                               title="Xóa khỏi kho"
                             >
-                              <Trash2 className="size-4" />
+                              <Trash2 className={styles.iconMd} />
                             </button>
                           )}
                         </div>
@@ -609,25 +623,24 @@ export default function AdminDashboardPage() {
 
         {/* TAB 3: ORDERS */}
         {activeTab === "ORDERS" && (
-          <div className="bg-[#11141c] border border-[#1e2433] rounded-[14px] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[780px]">
+          <div className={styles.tableCard}>
+            <table className={styles.dataTable}>
               <thead>
-                <tr className="border-b border-[#1e2433] bg-[#0b0e14] text-[11px] font-mono uppercase tracking-wider text-[#647087]">
-                  <th className="py-3.5 px-5">Mã đơn</th>
-                  <th className="py-3.5 px-4">Email nhận / Telegram</th>
-                  <th className="py-3.5 px-4">Thời gian</th>
-                  <th className="py-3.5 px-4">Tổng tiền</th>
-                  <th className="py-3.5 px-4">Trạng thái</th>
-                  <th className="py-3.5 px-5 text-right">Cập nhật</th>
+                <tr className={styles.tableHeadRow}>
+                  <th className={styles.tableHeaderEdge}>Mã đơn</th>
+                  <th className={styles.tableHeaderCell}>
+                    Email nhận / Telegram
+                  </th>
+                  <th className={styles.tableHeaderCell}>Thời gian</th>
+                  <th className={styles.tableHeaderCell}>Tổng tiền</th>
+                  <th className={styles.tableHeaderCell}>Trạng thái</th>
+                  <th className={styles.tableHeaderRight}>Cập nhật</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1e2433] text-[13px]">
+              <tbody className={styles.tableBody}>
                 {orders.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={6}
-                      className="py-10 px-5 text-center text-[#8b97ae]"
-                    >
+                    <td colSpan={6} className={styles.tableEmptyCell}>
                       Chưa có đơn hàng nào. Đơn phát sinh khi khách đặt mua sẽ tự động hiện tại đây.
                     </td>
                   </tr>
@@ -635,33 +648,28 @@ export default function AdminDashboardPage() {
                   orders.map((ord) => {
                     const st = getOrderStatusBadge(ord.status);
                     return (
-                      <tr
-                        key={ord.id}
-                        className="hover:bg-[#151924] transition-colors"
-                      >
-                        <td className="py-3.5 px-5 font-mono font-bold text-[#00d4ff]">
-                          {ord.id}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <p className="font-mono text-[#f4f7fb] text-[12px]">
+                      <tr key={ord.id} className={styles.tableRow}>
+                        <td className={styles.orderCodeCell}>{ord.id}</td>
+                        <td className={styles.tableCell}>
+                          <p className={styles.orderEmailText}>
                             {ord.deliveryEmail}
                           </p>
-                          <p className="text-[11px] font-mono text-[#647087]">
+                          <p className={styles.orderTelegramText}>
                             Telegram: {ord.contactTelegram}
                           </p>
                         </td>
-                        <td className="py-3.5 px-4 text-[#8b97ae]">
+                        <td className={styles.orderDateCell}>
                           {formatDate(ord.createdAt, "datetime")}
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-[#f4f7fb]">
+                        <td className={styles.orderTotalCell}>
                           {formatCurrency(ord.total)}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className={styles.tableCell}>
                           <Badge variant={st.variant} size="sm" dot>
                             {st.label}
                           </Badge>
                         </td>
-                        <td className="py-3.5 px-5 text-right">
+                        <td className={styles.tableCellRight}>
                           <select
                             value={ord.status}
                             onChange={(e) =>
@@ -670,7 +678,7 @@ export default function AdminDashboardPage() {
                                 e.target.value as OrderStatus
                               )
                             }
-                            className="h-9 px-2.5 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[12px] text-[#f4f7fb] outline-none focus:border-[#00d4ff]"
+                            className={styles.statusSelect}
                           >
                             <option value="PENDING">Chờ thanh toán</option>
                             <option value="PROCESSING">Đang kích hoạt</option>
@@ -690,14 +698,14 @@ export default function AdminDashboardPage() {
 
         {/* TAB 4: CSKH FROM AI */}
         {activeTab === "CSKH" && (
-          <div className="space-y-4">
+          <div className={styles.ticketList}>
             {supportTickets.length === 0 ? (
-              <div className="p-10 rounded-[14px] bg-[#11141c] border border-[#1e2433] text-center space-y-2">
-                <Headset className="size-8 text-[#00d4ff] mx-auto" />
-                <p className="text-[15px] font-bold text-[#f4f7fb]">
+              <div className={styles.ticketEmptyCard}>
+                <Headset className={styles.ticketEmptyIcon} />
+                <p className={styles.ticketEmptyTitle}>
                   Chưa có phiên chat nào được AI chuyển sang nhân viên
                 </p>
-                <p className="text-[13px] text-[#8b97ae]">
+                <p className={styles.ticketEmptySubtitle}>
                   Khi khách hàng bấm &ldquo;Gặp nhân viên&rdquo; hoặc AI không tự xử lý được trong góc chat, toàn bộ hội thoại sẽ xuất hiện ngay tại đây.
                 </p>
               </div>
@@ -705,20 +713,15 @@ export default function AdminDashboardPage() {
               supportTickets.map((ticket) => {
                 const draft = replyDrafts[ticket.id] ?? "";
                 return (
-                  <div
-                    key={ticket.id}
-                    className="bg-[#11141c] border border-[#1e2433] rounded-[14px] p-5 space-y-4"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#1e2433]">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="font-mono font-bold text-emerald-400 text-[14px]">
-                            {ticket.id}
-                          </span>
-                          <span className="text-[14px] font-bold text-[#f4f7fb]">
+                  <div key={ticket.id} className={styles.ticketCard}>
+                    <div className={styles.ticketHeader}>
+                      <div className={styles.ticketIdentity}>
+                        <div className={styles.ticketMetaRow}>
+                          <span className={styles.ticketId}>{ticket.id}</span>
+                          <span className={styles.ticketCustomerName}>
                             {ticket.customerName}
                           </span>
-                          <span className="text-[12px] font-mono text-[#8b97ae]">
+                          <span className={styles.ticketCustomerTelegram}>
                             Telegram: {ticket.customerTelegram}
                           </span>
                           {ticket.orderCode && (
@@ -727,12 +730,12 @@ export default function AdminDashboardPage() {
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[12px] text-amber-400">
+                        <p className={styles.ticketReason}>
                           Lý do AI chuyển: {ticket.reason}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className={styles.ticketStatusGroup}>
                         <Badge
                           variant={
                             ticket.status === "RESOLVED" ? "neutral" : "success"
@@ -749,7 +752,7 @@ export default function AdminDashboardPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => resolveSupportTicket(ticket.id)}
-                            leftIcon={<CheckCircle2 className="size-3.5" />}
+                            leftIcon={<CheckCircle2 className={styles.iconSm} />}
                           >
                             Đóng ticket
                           </Button>
@@ -757,23 +760,24 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="max-h-[220px] overflow-y-auto space-y-2 p-3.5 rounded-[10px] bg-[#0b0e14] border border-[#1e2433]">
+                    <div className={styles.ticketMessages}>
                       {ticket.messages.map((m) => (
-                        <div key={m.id} className="text-[12px] leading-relaxed">
+                        <div key={m.id} className={styles.ticketMessageLine}>
                           <span
-                            className={`font-mono font-bold mr-2 ${
+                            className={cn(
+                              styles.senderLabel,
                               m.sender === "USER"
-                                ? "text-[#f4f7fb]"
+                                ? styles.senderUser
                                 : m.sender === "STAFF"
-                                ? "text-emerald-400"
+                                ? styles.senderStaff
                                 : m.sender === "AI"
-                                ? "text-[#00d4ff]"
-                                : "text-[#647087]"
-                            }`}
+                                ? styles.senderAi
+                                : styles.senderSystem
+                            )}
                           >
                             [{m.senderName}]:
                           </span>
-                          <span className="text-[#cbd5e1]">
+                          <span className={styles.ticketMessageText}>
                             {m.text.replace(/\*\*/g, "")}
                           </span>
                         </div>
@@ -795,7 +799,7 @@ export default function AdminDashboardPage() {
                             [ticket.id]: "",
                           }));
                         }}
-                        className="flex items-center gap-2"
+                        className={styles.replyForm}
                       >
                         <input
                           type="text"
@@ -807,14 +811,14 @@ export default function AdminDashboardPage() {
                             }))
                           }
                           placeholder="Nhập phản hồi của nhân viên CSKH..."
-                          className="flex-1 h-10 px-3.5 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[13px] text-[#f4f7fb] placeholder:text-[#647087] outline-none focus:border-emerald-400"
+                          className={styles.replyInput}
                         />
                         <Button
                           type="submit"
                           variant="primary"
                           size="sm"
-                          className="h-10 bg-emerald-400 hover:bg-emerald-300 text-[#031018]"
-                          rightIcon={<Send className="size-3.5" />}
+                          className={styles.replySubmitButton}
+                          rightIcon={<Send className={styles.iconSm} />}
                         >
                           Gửi khách
                         </Button>
@@ -836,14 +840,14 @@ export default function AdminDashboardPage() {
         description="Thay đổi sẽ cập nhật ngay lập tức trên Trang chủ, Kho tài khoản và Popup mua hàng."
         size="lg"
       >
-        <form onSubmit={handleSaveEdit} className="space-y-4">
+        <form onSubmit={handleSaveEdit} className={styles.modalForm}>
           <Input
             label="Tên gói sản phẩm"
             required
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
           />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={styles.modalTwoCol}>
             <Input
               label="Đường dẫn ảnh (VD: /images/gemini-pro-family.svg)"
               value={editImage}
@@ -862,20 +866,15 @@ export default function AdminDashboardPage() {
             onChange={(e) => setEditShortDesc(e.target.value)}
           />
 
-          <div className="space-y-2.5 pt-2">
-            <p className="text-[12px] font-mono font-bold uppercase tracking-wider text-[#00d4ff]">
+          <div className={styles.variantSection}>
+            <p className={styles.variantSectionLabel}>
               Chỉnh giá từng kỳ hạn (VNĐ)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1">
+            <div className={styles.variantGrid}>
               {editVariants.map((v, idx) => (
-                <div
-                  key={v.id}
-                  className="p-3 rounded-[10px] bg-[#0b0e14] border border-[#1e2433] space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold text-[#f4f7fb] truncate">
-                      {v.label}
-                    </span>
+                <div key={v.id} className={styles.variantCard}>
+                  <div className={styles.variantCardHeader}>
+                    <span className={styles.variantLabel}>{v.label}</span>
                     <Badge
                       variant={v.hasWarranty === false ? "warning" : "success"}
                       size="sm"
@@ -894,14 +893,14 @@ export default function AdminDashboardPage() {
                         )
                       );
                     }}
-                    className="w-full h-9 px-3 rounded-[8px] bg-[#11141c] border border-[#232a3c] font-mono text-[13px] text-[#00d4ff] outline-none focus:border-[#00d4ff]"
+                    className={styles.variantPriceInput}
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className={styles.modalActions}>
             <Button
               type="button"
               variant="outline"
@@ -925,7 +924,7 @@ export default function AdminDashboardPage() {
         description="Gói tài khoản mới sẽ mở bán ngay trên KT với đủ 4 kỳ hạn 1 / 3 / 6 / 12 tháng."
         size="md"
       >
-        <form onSubmit={handleCreateAccount} className="space-y-4">
+        <form onSubmit={handleCreateAccount} className={styles.modalForm}>
           <Input
             label="Tên gói tài khoản"
             required
@@ -933,7 +932,7 @@ export default function AdminDashboardPage() {
             onChange={(e) => setName(e.target.value)}
             placeholder="VD: ChatGPT Plus Chính Chủ"
           />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={styles.modalTwoCol}>
             <Input
               label="Nhà cung cấp"
               value={provider}
@@ -945,15 +944,13 @@ export default function AdminDashboardPage() {
               onChange={(e) => setBrandCode(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#cbd5e1]">
-                Danh mục
-              </label>
+          <div className={styles.modalTwoCol}>
+            <div className={styles.selectFieldGroup}>
+              <label className={styles.selectLabel}>Danh mục</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as AccountCategory)}
-                className="w-full h-[44px] px-3 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[14px] text-[#f4f7fb] outline-none focus:border-[#00d4ff]"
+                className={styles.modalSelect}
               >
                 <option value="AI_TOOLS">Công cụ AI</option>
                 <option value="ENTERTAINMENT">Giải trí & Streaming</option>
@@ -963,16 +960,14 @@ export default function AdminDashboardPage() {
                 <option value="EDUCATION">Học tập & Ngoại ngữ</option>
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#cbd5e1]">
-                Hình thức gói
-              </label>
+            <div className={styles.selectFieldGroup}>
+              <label className={styles.selectLabel}>Hình thức gói</label>
               <select
                 value={accountType}
                 onChange={(e) =>
                   setAccountType(e.target.value as AccountPlanType)
                 }
-                className="w-full h-[44px] px-3 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[14px] text-[#f4f7fb] outline-none focus:border-[#00d4ff]"
+                className={styles.modalSelect}
               >
                 <option value="UPGRADE_OWNER">Add Family chính chủ (Có BH)</option>
                 <option value="PRIVATE_ACCOUNT">
@@ -982,7 +977,7 @@ export default function AdminDashboardPage() {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={styles.modalTwoCol}>
             <Input
               label="Giá 1 Tháng (VNĐ)"
               type="number"
@@ -1004,7 +999,7 @@ export default function AdminDashboardPage() {
             onChange={(e) => setShortDesc(e.target.value)}
             placeholder="Full tính năng Pro, kích hoạt nhanh..."
           />
-          <div className="flex justify-end gap-2 pt-2">
+          <div className={styles.modalActions}>
             <Button
               type="button"
               variant="outline"

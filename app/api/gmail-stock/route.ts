@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { serializeGmailStock } from "@/lib/db-helpers";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const rows = await prisma.gmailStock.findMany({
       orderBy: { addedAt: "desc" },
     });
@@ -21,6 +25,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const body = (await request.json()) as { rawLines?: string };
     const rawLines = body.rawLines ?? "";
     const now = new Date().toISOString();

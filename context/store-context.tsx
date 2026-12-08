@@ -17,15 +17,16 @@ import type {
 } from "@/types/store";
 import { INITIAL_ACCOUNTS } from "@/data/accounts";
 
-// Only lightweight client UI session data stays in localStorage;
-// all catalog, stock, orders, vault, reviews, pools, tickets & users live in SQLite via Prisma APIs.
+// Only lightweight client UI data (cart/wishlist) stays in localStorage;
+// the authenticated user comes from the HttpOnly session cookie via /api/bootstrap,
+// and all catalog, stock, orders, vault, reviews, pools & tickets live in SQLite via Prisma APIs.
 const CLIENT_SESSION_KEYS = {
   CART: "kt_cart_v2",
   WISHLIST: "kt_wishlist_v2",
-  USER: "kt_user_v2",
 };
 
 interface BootstrapPayload {
+  currentUser?: StoreUser | null;
   products: DigitalProduct[];
   sharingPools: SharingPool[];
   orders: Order[];
@@ -142,7 +143,7 @@ interface StoreContextValue {
     password: string;
     telegramHandle?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  logoutUser: () => void;
+  logoutUser: () => Promise<void>;
 }
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
@@ -182,6 +183,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/bootstrap", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as BootstrapPayload;
+      setCurrentUser(data.currentUser ?? null);
       if (Array.isArray(data.products)) setProducts(data.products);
       if (Array.isArray(data.sharingPools)) setSharingPools(data.sharingPools);
       if (Array.isArray(data.orders)) setOrders(data.orders);
@@ -190,8 +192,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (Array.isArray(data.supportTickets)) {
         setSupportTickets(data.supportTickets);
       }
-    } catch {
-      // keep fallback state if offline
+    } catch (error: unknown) {
+      console.warn(
+        "[store] Bootstrap fetch failed; retaining fallback state:",
+        error instanceof Error ? error.message : error
+      );
     } finally {
       setDbLoading(false);
     }
@@ -206,12 +211,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const savedWishlist = localStorage.getItem(CLIENT_SESSION_KEYS.WISHLIST);
       if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
 
-      const savedUser = localStorage.getItem(CLIENT_SESSION_KEYS.USER);
-      if (savedUser !== null) {
-        setCurrentUser(savedUser === "null" ? null : JSON.parse(savedUser));
-      }
-    } catch {
-      // ignore storage issues
+      // Drop the legacy client-stored user; identity now comes from the signed cookie.
+      localStorage.removeItem("kt_user_v2");
+    } catch (error: unknown) {
+      console.warn(
+        "[store] Failed to hydrate client session from storage:",
+        error instanceof Error ? error.message : error
+      );
     } finally {
       setSessionHydrated(true);
     }
@@ -227,12 +233,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         CLIENT_SESSION_KEYS.WISHLIST,
         JSON.stringify(wishlist)
       );
-      localStorage.setItem(
-        CLIENT_SESSION_KEYS.USER,
-        JSON.stringify(currentUser)
+    } catch (error: unknown) {
+      console.warn(
+        "[store] Failed to persist client session to storage:",
+        error instanceof Error ? error.message : error
       );
-    } catch {}
-  }, [cart, wishlist, currentUser, sessionHydrated]);
+    }
+  }, [cart, wishlist, sessionHydrated]);
 
   const addToCart = React.useCallback(
     (
@@ -402,7 +409,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.removeItem(CLIENT_SESSION_KEYS.CART);
         localStorage.removeItem(CLIENT_SESSION_KEYS.WISHLIST);
-      } catch {}
+      } catch (error: unknown) {
+        console.warn(
+          "[store] Failed to clear client storage during reset:",
+          error instanceof Error ? error.message : error
+        );
+      }
       pushToast({
         title: "Đã reset toàn bộ Database về trống (0)",
         description: "Đơn hàng, tồn kho, kho Gmail, đánh giá và ticket đã về 0.",
@@ -478,7 +490,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...payload,
-            userId: currentUser?.id,
             joinedPoolIds,
           }),
         });
@@ -503,11 +514,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (data.updatedUser) setCurrentUser(data.updatedUser as StoreUser);
         setCart([]);
 
-        pushToast({
-          title: "Thanh toán & Giao tài khoản thành công!",
-          description: `Đơn ${order.id} đã lưu vào Database & kích hoạt trong Kho Tài Khoản.`,
-          variant: "success",
-        });
+        pushToast(
+          order.status === "PENDING"
+            ? {
+                title: "Đã tạo đơn hàng — đang chờ xác nhận thanh toán",
+                description: `Đơn ${order.id} sẽ được giao sau khi Admin xác nhận chuyển khoản.`,
+                variant: "info",
+              }
+            : {
+                title: "Thanh toán & Giao tài khoản thành công!",
+                description: `Đơn ${order.id} đã lưu vào Database & kích hoạt trong Kho Tài Khoản.`,
+                variant: "success",
+              }
+        );
 
         return { order, credentials };
       } catch {
@@ -519,7 +538,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
     },
-    [cart, currentUser, pushToast]
+    [cart, pushToast]
   );
 
   const updateOrderStatus = React.useCallback(
@@ -543,6 +562,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             ord.id === orderId ? (data.order as Order) : ord
           )
         );
+        // Admin marked a PENDING order DELIVERED -> server fulfilled it; merge the new state.
+        if (Array.isArray(data.credentials) && data.credentials.length > 0) {
+          setVault((prev) => [...(data.credentials as DeliveredCredential[]), ...prev]);
+        }
+        if (Array.isArray(data.products)) setProducts(data.products);
+        if (Array.isArray(data.sharingPools)) setSharingPools(data.sharingPools);
+        if (Array.isArray(data.gmailStock)) setGmailStock(data.gmailStock);
         pushToast({
           title: "Đã cập nhật trạng thái đơn",
           description: `${orderId} -> ${status}`,
@@ -932,6 +958,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         const user = data.user as StoreUser;
         setCurrentUser(user);
+        await refreshStore();
         pushToast({
           title: "Đăng nhập thành công",
           description: `Chào mừng ${user.fullName} quay lại KT.`,
@@ -942,7 +969,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: "Lỗi kết nối máy chủ." };
       }
     },
-    [pushToast]
+    [pushToast, refreshStore]
   );
 
   const registerUser = React.useCallback(
@@ -964,6 +991,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         const user = data.user as StoreUser;
         setCurrentUser(user);
+        await refreshStore();
         pushToast({
           title: "Đăng ký tài khoản thành công",
           description: `Chào mừng ${user.fullName} gia nhập KT Store!`,
@@ -974,13 +1002,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: "Lỗi kết nối máy chủ." };
       }
     },
-    [pushToast]
+    [pushToast, refreshStore]
   );
 
-  const logoutUser = React.useCallback(() => {
+  const logoutUser = React.useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (error: unknown) {
+      console.warn(
+        "[store] Logout request failed offline; clearing local state:",
+        error instanceof Error ? error.message : error
+      );
+    }
     setCurrentUser(null);
+    setOrders([]);
+    setVault([]);
+    setGmailStock([]);
+    setSupportTickets([]);
     pushToast({ title: "Đã đăng xuất tài khoản", variant: "info" });
-  }, [pushToast]);
+    await refreshStore();
+  }, [pushToast, refreshStore]);
 
   const cartCount = React.useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),

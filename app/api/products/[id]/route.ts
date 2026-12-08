@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { serializeProduct } from "@/lib/db-helpers";
 import type { DigitalProduct } from "@/types/store";
 
@@ -8,6 +9,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const { id } = await context.params;
     const body = (await request.json()) as Partial<DigitalProduct>;
 
@@ -94,6 +98,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const { id } = await context.params;
     await prisma.product.delete({ where: { id } });
     return NextResponse.json({ ok: true, id });

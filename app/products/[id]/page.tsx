@@ -22,6 +22,7 @@ import { useStore } from "@/context/store-context";
 import type { AccountPlanType } from "@/types/store";
 import {
   calcDiscountPercent,
+  cn,
   formatCurrency,
   getAccountTypeLabel,
   getDeliveryLabel,
@@ -31,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/store/product-card";
 import { ServiceArtwork } from "@/components/store/service-artwork";
+import styles from "./page.module.css";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -91,10 +93,8 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="min-h-[70vh] bg-[#06070a] flex flex-col items-center justify-center p-8 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-[#f4f7fb]">
-          Không tìm thấy gói tài khoản
-        </h1>
+      <div className={styles.notFoundState}>
+        <h1 className={styles.notFoundTitle}>Không tìm thấy gói tài khoản</h1>
         <Link href="/products">
           <Button variant="primary">Quay lại kho tài khoản</Button>
         </Link>
@@ -146,28 +146,26 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#06070a] text-[#f4f7fb] py-8 px-5 lg:px-12">
-      <div className="max-w-[1312px] mx-auto space-y-12">
+    <div className={styles.page}>
+      <div className={styles.container}>
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-[12px] text-[#8b97ae] flex-wrap">
-          <Link href="/" className="hover:text-[#00d4ff]">
+        <nav className={styles.breadcrumb}>
+          <Link href="/" className={styles.breadcrumbLink}>
             Trang chủ
           </Link>
-          <ChevronRight className="size-3.5" />
-          <Link href="/products" className="hover:text-[#00d4ff]">
+          <ChevronRight className={styles.breadcrumbChevron} />
+          <Link href="/products" className={styles.breadcrumbLink}>
             Kho tài khoản
           </Link>
-          <ChevronRight className="size-3.5" />
-          <span className="text-[#f4f7fb] font-medium truncate">
-            {product.name}
-          </span>
+          <ChevronRight className={styles.breadcrumbChevron} />
+          <span className={styles.breadcrumbCurrent}>{product.name}</span>
         </nav>
 
         {/* Main Split Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className={styles.mainGrid}>
           {/* Left Artwork + Rules */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-[16px] overflow-hidden border border-[#232a3c] bg-[#11141c] relative">
+          <div className={styles.leftColumn}>
+            <div className={styles.artworkCard}>
               <ServiceArtwork
                 brandCode={product.brandCode}
                 provider={product.provider}
@@ -175,13 +173,13 @@ export default function ProductDetailPage() {
                 category={product.category}
                 image={effectiveImage}
                 size="lg"
-                className="min-h-[340px]"
+                className={styles.artwork}
               />
-              <div className="absolute top-4 left-4 flex items-center gap-2 z-20">
+              <div className={styles.badgeOverlay}>
                 <Badge
                   variant={planMeta.variant}
                   size="md"
-                  className="bg-[#06070a]/85 backdrop-blur-md"
+                  className={styles.badgePlan}
                 >
                   {planMeta.label}
                 </Badge>
@@ -189,7 +187,7 @@ export default function ProductDetailPage() {
                   <Badge
                     variant="success"
                     size="md"
-                    className="bg-emerald-500/20 backdrop-blur-md"
+                    className={styles.badgeWarranty}
                   >
                     Có BH Full Time
                   </Badge>
@@ -197,7 +195,7 @@ export default function ProductDetailPage() {
                   <Badge
                     variant="warning"
                     size="md"
-                    className="bg-amber-500/20 backdrop-blur-md"
+                    className={styles.badgeNoWarranty}
                   >
                     Không bảo hành
                   </Badge>
@@ -206,15 +204,15 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Rules */}
-            <div className="p-5 rounded-[14px] bg-[#11141c] border border-[#1e2433] space-y-3">
-              <div className="flex items-center gap-2 text-[14px] font-bold text-amber-400">
-                <AlertTriangle className="size-4" />
+            <div className={styles.rulesCard}>
+              <div className={styles.rulesHeader}>
+                <AlertTriangle className={styles.rulesIcon} />
                 <span>Lưu ý quan trọng khi sử dụng</span>
               </div>
-              <ul className="space-y-2 text-[13px] text-[#94a3b8]">
+              <ul className={styles.rulesList}>
                 {product.rules.map((r) => (
-                  <li key={r} className="flex items-start gap-2">
-                    <span className="text-[#00d4ff] mt-0.5">•</span>
+                  <li key={r} className={styles.rulesItem}>
+                    <span className={styles.rulesBullet}>•</span>
                     <span>{r}</span>
                   </li>
                 ))}
@@ -223,20 +221,20 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Right Configurator & Checkout */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[12px] font-mono font-bold uppercase tracking-widest text-[#00d4ff]">
+          <div className={styles.rightColumn}>
+            <div className={styles.productIntro}>
+              <div className={styles.metaRow}>
+                <span className={styles.providerMeta}>
                   {product.provider} • {product.categoryLabel}
                 </span>
-                <div className="flex items-center gap-1.5 text-[12px] font-mono">
+                <div className={styles.ratingRow}>
                   {product.reviewCount > 0 ? (
                     <>
-                      <Star className="size-4 text-amber-400 fill-amber-400" />
-                      <span className="font-bold text-[#f4f7fb]">
+                      <Star className={styles.ratingStar} />
+                      <span className={styles.ratingValue}>
                         {product.rating.toFixed(1)}
                       </span>
-                      <span className="text-[#8b97ae]">
+                      <span className={styles.ratingMuted}>
                         ({product.reviewCount} đánh giá
                         {product.soldCount > 0
                           ? ` • Đã bán ${product.soldCount}`
@@ -245,7 +243,7 @@ export default function ProductDetailPage() {
                       </span>
                     </>
                   ) : (
-                    <span className="text-[#8b97ae]">
+                    <span className={styles.ratingMuted}>
                       Chưa có đánh giá
                       {product.soldCount > 0
                         ? ` • Đã bán ${product.soldCount}`
@@ -255,25 +253,21 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#f4f7fb] leading-tight">
-                {product.name}
-              </h1>
+              <h1 className={styles.productTitle}>{product.name}</h1>
 
-              <p className="text-[14px] text-[#94a3b8] leading-relaxed">
-                {product.description}
-              </p>
+              <p className={styles.productDesc}>{product.description}</p>
             </div>
 
             {/* Price Card */}
-            <div className="p-5 rounded-[14px] bg-[#11141c] border border-[#1e2433] space-y-2">
-              <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="text-3xl font-mono font-bold text-[#00d4ff]">
+            <div className={styles.priceCard}>
+              <div className={styles.priceRow}>
+                <span className={styles.priceCurrent}>
                   {formatCurrency(activeVariant.price)}
                 </span>
                 {activeVariant.originalPrice &&
                   activeVariant.originalPrice > activeVariant.price && (
                     <>
-                      <span className="text-[15px] font-mono text-[#647087] line-through">
+                      <span className={styles.priceOriginal}>
                         {formatCurrency(activeVariant.originalPrice)}
                       </span>
                       <Badge variant="error" size="sm">
@@ -282,14 +276,14 @@ export default function ProductDetailPage() {
                     </>
                   )}
               </div>
-              <p className="text-[12px] text-[#8b97ae]">
+              <p className={styles.deliveryMeta}>
                 {getDeliveryLabel(effectiveDelivery)} •{" "}
                 {effectiveWarranty ? (
-                  <span className="text-emerald-400 font-medium">
+                  <span className={styles.warrantyHighlight}>
                     Có bảo hành 1 đổi 1 toàn thời gian
                   </span>
                 ) : (
-                  <span className="text-amber-400 font-medium">
+                  <span className={styles.noWarrantyHighlight}>
                     Không bảo hành (bao đăng nhập lần đầu)
                   </span>
                 )}
@@ -298,11 +292,9 @@ export default function ProductDetailPage() {
 
             {/* STEP 1: Choose Plan Type (Add Family vs Cấp Mail Riêng) */}
             {availablePlanTypes.length > 1 && (
-              <div className="space-y-2.5">
-                <p className="text-[12px] font-mono font-bold uppercase tracking-wider text-[#8b97ae]">
-                  1. Chọn loại tài khoản
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={styles.stepSection}>
+                <p className={styles.stepLabel}>1. Chọn loại tài khoản</p>
+                <div className={styles.planGrid}>
                   {availablePlanTypes.map((pt) => {
                     const sample = product.variants.find(
                       (v) => (v.planType ?? product.accountType) === pt
@@ -315,18 +307,17 @@ export default function ProductDetailPage() {
                         key={pt}
                         type="button"
                         onClick={() => setSelectedPlanType(pt)}
-                        className={`p-4 rounded-[12px] border text-left transition-all cursor-pointer space-y-1.5 ${
-                          active
-                            ? "border-[#00d4ff] bg-[#00d4ff]/10 shadow-[0_0_24px_rgba(0,212,255,0.1)]"
-                            : "border-[#1e2433] bg-[#11141c] hover:border-[#2d364c]"
-                        }`}
+                        className={cn(
+                          styles.planButton,
+                          active && styles.planButtonActive
+                        )}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-[14px] font-bold text-[#f4f7fb]">
+                        <div className={styles.planHeader}>
+                          <span className={styles.planName}>
                             {isFamily ? (
-                              <Users className="size-4 text-[#00d4ff]" />
+                              <Users className={styles.planIconFamily} />
                             ) : (
-                              <KeyRound className="size-4 text-emerald-400" />
+                              <KeyRound className={styles.planIconKey} />
                             )}
                             {sample?.planLabel ??
                               (isFamily
@@ -343,7 +334,7 @@ export default function ProductDetailPage() {
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[12px] text-[#8b97ae]">
+                        <p className={styles.planDesc}>
                           {isFamily
                             ? "Dùng thẳng Gmail của bạn (không cần mật khẩu), bảo hành trọn kỳ hạn."
                             : "Shop cấp Gmail mới (Email + Pass) giao tự động 30s, không bảo hành."}
@@ -356,13 +347,13 @@ export default function ProductDetailPage() {
             )}
 
             {/* STEP 2: Choose Duration (1 / 3 / 6 / 12 Tháng) */}
-            <div className="space-y-2.5">
-              <p className="text-[12px] font-mono font-bold uppercase tracking-wider text-[#8b97ae]">
+            <div className={styles.stepSection}>
+              <p className={styles.stepLabel}>
                 {availablePlanTypes.length > 1
                   ? "2. Chọn thời hạn sử dụng (1 / 3 / 6 / 12 tháng)"
                   : "1. Chọn thời hạn sử dụng"}
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className={styles.durationGrid}>
                 {planDurationVariants.map((v) => {
                   const active = v.id === activeVariant.id;
                   return (
@@ -370,27 +361,26 @@ export default function ProductDetailPage() {
                       key={v.id}
                       type="button"
                       onClick={() => setSelectedVariantId(v.id)}
-                      className={`p-3.5 rounded-[10px] border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
-                        active
-                          ? "border-[#00d4ff] bg-[#00d4ff]/12 text-[#f4f7fb]"
-                          : "border-[#1e2433] bg-[#11141c] text-[#94a3b8] hover:border-[#2d364c]"
-                      }`}
+                      className={cn(
+                        styles.durationButton,
+                        active && styles.durationButtonActive
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <p className="text-[13px] font-bold text-[#f4f7fb]">
+                      <div className={styles.durationHeader}>
+                        <p className={styles.durationLabel}>
                           {v.durationLabel ?? `${v.months} Tháng`}
                         </p>
                         {v.saveBadge && (
                           <Badge
                             variant="success"
                             size="sm"
-                            className="text-[10px] px-1.5"
+                            className={styles.saveBadge}
                           >
                             {v.saveBadge}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[14px] font-mono font-bold text-[#00d4ff]">
+                      <p className={styles.durationPrice}>
                         {formatCurrency(v.price)}
                       </p>
                     </button>
@@ -401,64 +391,62 @@ export default function ProductDetailPage() {
 
             {/* STEP 3: Upgrade Email (only for Add Family) */}
             {effectiveNeedsEmail && (
-              <div className="p-4 rounded-[12px] bg-[#0b0e14] border border-[#00d4ff]/30 space-y-2">
+              <div className={styles.upgradeEmailBox}>
                 <Input
                   label="3. Gmail cần Add Family chính chủ (Không cần mật khẩu)"
                   type="email"
                   value={upgradeEmail}
                   onChange={(e) => setUpgradeEmail(e.target.value)}
                   placeholder="your.email@gmail.com"
-                  leftIcon={<Mail className="size-4 text-[#00d4ff]" />}
+                  leftIcon={<Mail className={styles.mailIcon} />}
                   helperText="Hệ thống gửi lời mời tham gia nhóm Google Family trực tiếp vào hộp thư Gmail này."
                 />
               </div>
             )}
 
             {/* Quantity & Buttons */}
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center gap-4">
-                <span className="text-[13px] text-[#8b97ae]">Số lượng:</span>
-                <div className="inline-flex items-center rounded-[8px] border border-[#232a3c] bg-[#11141c]">
+            <div className={styles.purchaseSection}>
+              <div className={styles.quantityRow}>
+                <span className={styles.quantityLabel}>Số lượng:</span>
+                <div className={styles.quantityStepper}>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="size-10 flex items-center justify-center text-[#cbd5e1] hover:text-[#00d4ff] cursor-pointer"
+                    className={styles.stepperButton}
                   >
-                    <Minus className="size-4" />
+                    <Minus className={styles.stepperIcon} />
                   </button>
-                  <span className="w-10 text-center font-mono font-bold text-[#f4f7fb]">
-                    {quantity}
-                  </span>
+                  <span className={styles.quantityValue}>{quantity}</span>
                   <button
                     type="button"
                     onClick={() =>
                       setQuantity((q) => Math.min(product.stock || 1, q + 1))
                     }
-                    className="size-10 flex items-center justify-center text-[#cbd5e1] hover:text-[#00d4ff] cursor-pointer"
+                    className={styles.stepperButton}
                   >
-                    <Plus className="size-4" />
+                    <Plus className={styles.stepperIcon} />
                   </button>
                 </div>
-                <span className="text-[12px] font-mono text-emerald-400">
+                <span className={styles.stockMeta}>
                   Sẵn sàng kích hoạt ({product.stock} slot)
                 </span>
               </div>
 
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+              <div className={styles.actionRow}>
                 <Button
                   variant="primary"
                   size="lg"
-                  className="flex-1"
+                  className={styles.actionButton}
                   disabled={product.stock <= 0}
                   onClick={handleBuyNow}
-                  leftIcon={<Zap className="size-4.5" />}
+                  leftIcon={<Zap className={styles.actionIcon} />}
                 >
                   Mua ngay ({formatCurrency(activeVariant.price * quantity)})
                 </Button>
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="flex-1"
+                  className={styles.actionButton}
                   disabled={product.stock <= 0}
                   onClick={() =>
                     addToCart(product.id, {
@@ -470,47 +458,56 @@ export default function ProductDetailPage() {
                       openDrawer: true,
                     })
                   }
-                  leftIcon={<ShoppingCart className="size-4.5" />}
+                  leftIcon={<ShoppingCart className={styles.actionIcon} />}
                 >
                   Thêm vào giỏ
                 </Button>
                 <Button
                   variant="outline"
                   size="lg"
-                  className="px-4"
+                  className={styles.wishlistButton}
                   onClick={() => toggleWishlist(product.id)}
                   aria-label="Yêu thích"
                 >
                   <Heart
-                    className={`size-5 ${
-                      isFav ? "fill-rose-500 text-rose-500" : ""
-                    }`}
+                    className={cn(
+                      styles.wishlistIcon,
+                      isFav && styles.wishlistIconActive
+                    )}
                   />
                 </Button>
               </div>
             </div>
 
             {/* Features & Dynamic Warranty Banner */}
-            <div className="p-5 rounded-[14px] bg-[#11141c] border border-[#1e2433] space-y-4">
-              <h2 className="text-[15px] font-bold text-[#f4f7fb]">
-                Quyền lợi gói Gemini Pro
-              </h2>
-              <ul className="space-y-2.5 text-[13px] text-[#cbd5e1]">
+            <div className={styles.featuresCard}>
+              <h2 className={styles.featuresTitle}>Quyền lợi gói Gemini Pro</h2>
+              <ul className={styles.featuresList}>
                 {product.features.map((feat) => (
-                  <li key={feat} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="size-4 text-[#00d4ff] shrink-0 mt-0.5" />
+                  <li key={feat} className={styles.featureItem}>
+                    <CheckCircle2 className={styles.featureIcon} />
                     <span>{feat}</span>
                   </li>
                 ))}
               </ul>
               {effectiveWarranty ? (
-                <div className="pt-3 border-t border-[#1e2433] flex items-start gap-2.5 text-[12px] text-emerald-400">
-                  <ShieldCheck className="size-4.5 shrink-0 mt-0.5" />
+                <div
+                  className={cn(
+                    styles.warrantyBanner,
+                    styles.warrantyBannerSuccess
+                  )}
+                >
+                  <ShieldCheck className={styles.warrantyBannerIcon} />
                   <span>{effectiveWarrantyNote}</span>
                 </div>
               ) : (
-                <div className="pt-3 border-t border-[#1e2433] flex items-start gap-2.5 text-[12px] text-amber-400">
-                  <AlertTriangle className="size-4.5 shrink-0 mt-0.5" />
+                <div
+                  className={cn(
+                    styles.warrantyBanner,
+                    styles.warrantyBannerWarning
+                  )}
+                >
+                  <AlertTriangle className={styles.warrantyBannerIcon} />
                   <span>{effectiveWarrantyNote}</span>
                 </div>
               )}
@@ -519,13 +516,13 @@ export default function ProductDetailPage() {
         </div>
 
         {/* Real Customer Reviews Section */}
-        <section className="space-y-6 pt-6 border-t border-[#1e2433]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className={styles.reviewsSection}>
+          <div className={styles.reviewsHeader}>
             <div>
-              <h2 className="text-xl font-bold text-[#f4f7fb]">
+              <h2 className={styles.reviewsTitle}>
                 Đánh giá từ khách hàng ({product.reviewCount})
               </h2>
-              <p className="text-[13px] text-[#8b97ae]">
+              <p className={styles.reviewsSubtitle}>
                 Mọi đánh giá được hiển thị minh bạch sau khi khách trải nghiệm dịch vụ.
               </p>
             </div>
@@ -536,7 +533,7 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className={styles.reviewsGrid}>
             {/* Write Review Form */}
             <form
               onSubmit={(e) => {
@@ -554,29 +551,26 @@ export default function ProductDetailPage() {
                 });
                 setReviewComment("");
               }}
-              className="lg:col-span-5 bg-[#11141c] border border-[#1e2433] rounded-[14px] p-5 space-y-4"
+              className={styles.reviewForm}
             >
-              <h3 className="text-[15px] font-bold text-[#f4f7fb]">
-                Viết đánh giá của bạn
-              </h3>
+              <h3 className={styles.reviewFormTitle}>Viết đánh giá của bạn</h3>
 
-              <div className="space-y-1.5">
-                <span className="text-[12px] text-[#8b97ae]">Chọn số sao</span>
-                <div className="flex items-center gap-1.5">
+              <div className={styles.ratingPicker}>
+                <span className={styles.ratingPickerLabel}>Chọn số sao</span>
+                <div className={styles.ratingStarsRow}>
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => setReviewRating(s)}
-                      className="p-1 cursor-pointer"
+                      className={styles.starButton}
                       aria-label={`${s} sao`}
                     >
                       <Star
-                        className={`size-6 transition-colors ${
-                          s <= reviewRating
-                            ? "text-amber-400 fill-amber-400"
-                            : "text-[#334155]"
-                        }`}
+                        className={cn(
+                          styles.starIcon,
+                          s <= reviewRating && styles.starIconActive
+                        )}
                       />
                     </button>
                   ))}
@@ -590,8 +584,8 @@ export default function ProductDetailPage() {
                 placeholder="Tên của bạn"
               />
 
-              <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#cbd5e1]">
+              <div className={styles.textareaField}>
+                <label className={styles.textareaLabel}>
                   Nhận xét trải nghiệm
                 </label>
                 <textarea
@@ -600,55 +594,52 @@ export default function ProductDetailPage() {
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                   placeholder="Chia sẻ trải nghiệm nâng cấp Gemini Pro, tốc độ hỗ trợ..."
-                  className="w-full p-3 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[13px] text-[#f4f7fb] placeholder:text-[#647087] outline-none focus:border-[#00d4ff]"
+                  className={styles.textareaInput}
                 />
               </div>
 
-              <Button type="submit" variant="primary" size="sm" className="w-full">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                className={styles.submitButton}
+              >
                 Gửi đánh giá
               </Button>
             </form>
 
             {/* Reviews List */}
-            <div className="lg:col-span-7 space-y-3">
+            <div className={styles.reviewsList}>
               {product.reviews.length === 0 ? (
-                <div className="p-8 rounded-[14px] bg-[#11141c] border border-[#1e2433] text-center space-y-1.5">
-                  <p className="text-[14px] font-semibold text-[#f4f7fb]">
+                <div className={styles.emptyReviews}>
+                  <p className={styles.emptyReviewsTitle}>
                     Chưa có đánh giá nào cho sản phẩm này
                   </p>
-                  <p className="text-[13px] text-[#8b97ae]">
+                  <p className={styles.emptyReviewsSubtitle}>
                     Hãy là người đầu tiên gửi đánh giá sau khi trải nghiệm gói Gemini Pro!
                   </p>
                 </div>
               ) : (
                 product.reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="p-5 rounded-[14px] bg-[#11141c] border border-[#1e2433] space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
+                  <div key={rev.id} className={styles.reviewCard}>
+                    <div className={styles.reviewCardHeader}>
                       <div>
-                        <p className="text-[14px] font-bold text-[#f4f7fb]">
-                          {rev.author}
-                        </p>
-                        <p className="text-[11px] text-[#8b97ae]">{rev.role}</p>
+                        <p className={styles.reviewAuthor}>{rev.author}</p>
+                        <p className={styles.reviewRole}>{rev.role}</p>
                       </div>
-                      <div className="flex items-center gap-0.5">
+                      <div className={styles.reviewStars}>
                         {Array.from({ length: rev.rating }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className="size-3.5 text-amber-400 fill-amber-400"
-                          />
+                          <Star key={i} className={styles.reviewStarSmall} />
                         ))}
                       </div>
                     </div>
-                    <p className="text-[13px] text-[#cbd5e1] leading-relaxed">
+                    <p className={styles.reviewComment}>
                       &ldquo;{rev.comment}&rdquo;
                     </p>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#647087]">
+                    <div className={styles.reviewFooter}>
                       {rev.verifiedPurchase && (
-                        <span className="inline-flex items-center gap-1 text-emerald-400">
-                          <CheckCircle2 className="size-3.5" />
+                        <span className={styles.verifiedBadge}>
+                          <CheckCircle2 className={styles.verifiedIcon} />
                           Đã mua hàng
                         </span>
                       )}
@@ -663,11 +654,11 @@ export default function ProductDetailPage() {
 
         {/* Related */}
         {fallbackRelated.length > 0 && (
-          <section className="space-y-5 pt-6 border-t border-[#1e2433]">
-            <h2 className="text-xl font-bold text-[#f4f7fb]">
+          <section className={styles.relatedSection}>
+            <h2 className={styles.relatedTitle}>
               Tài khoản tương tự được mua kèm nhiều nhất
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className={styles.relatedGrid}>
               {fallbackRelated.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}

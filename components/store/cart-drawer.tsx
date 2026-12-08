@@ -15,6 +15,7 @@ import { useStore } from "@/context/store-context";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ServiceArtwork } from "@/components/store/service-artwork";
+import styles from "./cart-drawer.module.css";
 
 export function CartDrawer() {
   const {
@@ -44,25 +45,22 @@ export function CartDrawer() {
   if (!cartOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className={styles.root}>
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+        className={styles.backdrop}
         onClick={() => setCartOpen(false)}
         aria-hidden="true"
       />
 
-      <aside className="relative z-10 w-full max-w-[440px] h-full bg-[#0b0e14] border-l border-[#1e2433] shadow-2xl flex flex-col">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-[#1e2433] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="size-9 rounded-[8px] bg-[#00d4ff]/12 border border-[#00d4ff]/30 flex items-center justify-center text-[#00d4ff]">
-              <ShoppingBag className="size-4.5" />
+      <aside className={styles.drawer}>
+        <div className={styles.header}>
+          <div className={styles.headerBrand}>
+            <div className={styles.headerIconBadge}>
+              <ShoppingBag className={styles.headerIcon} />
             </div>
             <div>
-              <h2 className="text-[16px] font-bold text-[#f4f7fb]">
-                Giỏ tài khoản của bạn
-              </h2>
-              <p className="text-[12px] text-[#8b97ae] font-mono">
+              <h2 className={styles.headerTitle}>Giỏ tài khoản của bạn</h2>
+              <p className={styles.headerCount}>
                 {cart.reduce((s, i) => s + i.quantity, 0)} gói dịch vụ đã chọn
               </p>
             </div>
@@ -72,32 +70,31 @@ export function CartDrawer() {
             type="button"
             onClick={() => setCartOpen(false)}
             aria-label="Đóng giỏ hàng"
-            className="size-9 rounded-[8px] hover:bg-[#161b26] text-[#8b97ae] hover:text-[#f4f7fb] flex items-center justify-center cursor-pointer"
+            className={styles.closeButton}
           >
-            <X className="size-5" />
+            <X className={styles.closeIcon} />
           </button>
         </div>
 
-        {/* Digital Delivery Banner */}
-        <div className="px-6 py-3 bg-[#11141c] border-b border-[#1e2433] flex items-center gap-2.5 text-[12px]">
-          <Zap className="size-4 text-[#00d4ff] shrink-0" />
-          <span className="text-[#cbd5e1]">
-            <strong className="text-emerald-400">Giao tự động 0₫ phí ship</strong> — nhận tài khoản ngay trong Kho sau thanh toán.
+        <div className={styles.deliveryBanner}>
+          <Zap className={styles.deliveryIcon} />
+          <span className={styles.deliveryText}>
+            <strong className={styles.deliveryHighlight}>
+              Giao tự động 0₫ phí ship
+            </strong>{" "}
+            — nhận tài khoản ngay trong Kho sau thanh toán.
           </span>
         </div>
 
-        {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className={styles.itemsList}>
           {cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
-              <div className="size-16 rounded-full bg-[#11141c] border border-[#1e2433] flex items-center justify-center text-[#647087]">
-                <ShoppingBag className="size-7" />
+            <div className={styles.emptyState}>
+              <div className={styles.emptyIconWrap}>
+                <ShoppingBag className={styles.emptyIcon} />
               </div>
-              <div className="space-y-1">
-                <p className="text-[15px] font-semibold text-[#f4f7fb]">
-                  Giỏ hàng đang trống
-                </p>
-                <p className="text-[13px] text-[#8b97ae] max-w-xs">
+              <div className={styles.emptyCopy}>
+                <p className={styles.emptyTitle}>Giỏ hàng đang trống</p>
+                <p className={styles.emptyDescription}>
                   Chọn ngay gói nâng cấp Gemini Pro chính chủ hoặc tham gia nhóm mua chung để tiết kiệm tới 75%.
                 </p>
               </div>
@@ -115,12 +112,12 @@ export function CartDrawer() {
               return (
                 <div
                   key={`${item.productId}-${item.variantId}`}
-                  className="p-3.5 rounded-[12px] bg-[#11141c] border border-[#1e2433] flex gap-3.5"
+                  className={styles.cartItem}
                 >
                   <Link
                     href={`/products/${product.id}`}
                     onClick={() => setCartOpen(false)}
-                    className="shrink-0"
+                    className={styles.itemThumbLink}
                   >
                     <ServiceArtwork
                       brandCode={product.brandCode}
@@ -131,21 +128,19 @@ export function CartDrawer() {
                     />
                   </Link>
 
-                  <div className="flex-1 min-w-0 flex flex-col justify-between">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                  <div className={styles.itemBody}>
+                    <div className={styles.itemTop}>
+                      <div className={styles.itemMeta}>
                         <Link
                           href={`/products/${product.id}`}
                           onClick={() => setCartOpen(false)}
-                          className="text-[13px] font-semibold text-[#f4f7fb] hover:text-[#00d4ff] line-clamp-1"
+                          className={styles.itemName}
                         >
                           {product.name}
                         </Link>
-                        <p className="text-[11px] font-mono text-[#8b97ae] mt-0.5 truncate">
-                          {item.variantLabel}
-                        </p>
+                        <p className={styles.itemVariant}>{item.variantLabel}</p>
                         {item.upgradeEmail && (
-                          <p className="text-[11px] font-mono text-emerald-400 truncate mt-0.5">
+                          <p className={styles.itemUpgradeEmail}>
                             Email nâng: {item.upgradeEmail}
                           </p>
                         )}
@@ -157,14 +152,14 @@ export function CartDrawer() {
                           removeFromCart(item.productId, item.variantId)
                         }
                         aria-label="Xóa"
-                        className="text-[#647087] hover:text-rose-400 p-1 cursor-pointer"
+                        className={styles.removeButton}
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className={styles.removeIcon} />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2.5">
-                      <div className="inline-flex items-center rounded-[6px] border border-[#232a3c] bg-[#0b0e14]">
+                    <div className={styles.itemBottom}>
+                      <div className={styles.quantityControl}>
                         <button
                           type="button"
                           onClick={() =>
@@ -174,11 +169,11 @@ export function CartDrawer() {
                               item.quantity - 1
                             )
                           }
-                          className="size-7 flex items-center justify-center text-[#cbd5e1] hover:text-[#00d4ff] cursor-pointer"
+                          className={styles.quantityButton}
                         >
-                          <Minus className="size-3" />
+                          <Minus className={styles.quantityIcon} />
                         </button>
-                        <span className="w-7 text-center text-[12px] font-mono font-semibold text-[#f4f7fb]">
+                        <span className={styles.quantityValue}>
                           {item.quantity}
                         </span>
                         <button
@@ -190,13 +185,13 @@ export function CartDrawer() {
                               item.quantity + 1
                             )
                           }
-                          className="size-7 flex items-center justify-center text-[#cbd5e1] hover:text-[#00d4ff] cursor-pointer"
+                          className={styles.quantityButton}
                         >
-                          <Plus className="size-3" />
+                          <Plus className={styles.quantityIcon} />
                         </button>
                       </div>
 
-                      <span className="text-[14px] font-mono font-bold text-[#00d4ff]">
+                      <span className={styles.itemPrice}>
                         {formatCurrency(item.unitPrice * item.quantity)}
                       </span>
                     </div>
@@ -207,28 +202,28 @@ export function CartDrawer() {
           )}
         </div>
 
-        {/* Footer */}
         {cart.length > 0 && (
-          <div className="p-6 border-t border-[#1e2433] bg-[#11141c] space-y-4">
-            <div className="space-y-1.5 text-[13px]">
-              <div className="flex items-center justify-between text-[#8b97ae]">
+          <div className={styles.footer}>
+            <div className={styles.subtotalBlock}>
+              <div className={styles.subtotalRow}>
                 <span>Tạm tính</span>
-                <span className="font-mono font-bold text-[17px] text-[#f4f7fb]">
+                <span className={styles.subtotalValue}>
                   {formatCurrency(cartSubtotal)}
                 </span>
               </div>
-              <p className="text-[11px] text-[#647087]">
-                Dùng mã <span className="font-mono text-[#00d4ff]">GEMINIPRO</span> (giảm 12%) hoặc <span className="font-mono text-[#00d4ff]">KTSHARE10</span> (giảm 10%) khi thanh toán
+              <p className={styles.couponHint}>
+                Dùng mã <span className={styles.couponCode}>GEMINIPRO</span> (giảm 12%) hoặc{" "}
+                <span className={styles.couponCode}>KTSHARE10</span> (giảm 10%) khi thanh toán
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-2">
+            <div className={styles.footerActions}>
               <Link href="/checkout" onClick={() => setCartOpen(false)}>
                 <Button
                   variant="primary"
                   size="md"
-                  className="w-full"
-                  rightIcon={<ArrowRight className="size-4" />}
+                  className={styles.fullWidthButton}
+                  rightIcon={<ArrowRight className={styles.arrowIcon} />}
                 >
                   Thanh toán & Nhận tài khoản
                 </Button>
@@ -236,7 +231,7 @@ export function CartDrawer() {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full"
+                className={styles.fullWidthButton}
                 onClick={() => setCartOpen(false)}
               >
                 Tiếp tục chọn gói

@@ -1,7 +1,11 @@
+// TypeScript / Next.js 16 route handler — POST /api/auth/login (issues HttpOnly session cookie)
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { serializeUser } from "@/lib/db-helpers";
+import { setSessionCookie } from "@/lib/auth";
+
+const INVALID_CREDENTIALS_MESSAGE = "Email hoặc mật khẩu không chính xác.";
 
 export async function POST(request: Request) {
   try {
@@ -21,25 +25,20 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    const valid = user
+      ? await bcrypt.compare(password, user.passwordHash)
+      : false;
+
+    if (!user || !valid) {
       return NextResponse.json(
-        {
-          error:
-            "Tài khoản chưa tồn tại hoặc sai mật khẩu. Nếu chưa có tài khoản, hãy đăng ký thành viên mới.",
-        },
+        { error: INVALID_CREDENTIALS_MESSAGE },
         { status: 401 }
       );
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
-      return NextResponse.json(
-        { error: "Email hoặc mật khẩu không chính xác." },
-        { status: 401 }
-      );
-    }
-
-    return NextResponse.json({ user: serializeUser(user) });
+    const response = NextResponse.json({ user: serializeUser(user) });
+    setSessionCookie(response, user);
+    return response;
   } catch (error) {
     console.error("[POST /api/auth/login]", error);
     return NextResponse.json(

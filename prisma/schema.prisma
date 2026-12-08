@@ -19,7 +19,8 @@ model User {
   walletBalance  Int      @default(0)
   createdAt      DateTime @default(now())
 
-  orders Order[]
+  orders         Order[]
+  supportTickets SupportTicket[]
 }
 
 model Product {
@@ -151,6 +152,7 @@ model Order {
   credentials DeliveredCredential[]
 
   @@index([createdAt])
+  @@index([userId])
 }
 
 model OrderItem {
@@ -197,7 +199,8 @@ model DeliveredCredential {
 }
 
 model SupportTicket {
-  id               String @id
+  id               String  @id
+  userId           String?
   createdAt        String
   customerName     String
   customerTelegram String
@@ -205,9 +208,11 @@ model SupportTicket {
   reason           String
   status           String @default("IN_PROGRESS") // WAITING_STAFF | IN_PROGRESS | RESOLVED
 
+  user     User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
   messages SupportMessage[]
 
   @@index([createdAt])
+  @@index([userId])
 }
 
 model SupportMessage {

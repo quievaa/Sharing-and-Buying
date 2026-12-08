@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useStore } from "@/context/store-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import styles from "./page.module.css";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -36,27 +37,23 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-[85vh] bg-[#06070a] flex items-center justify-center py-12 px-5">
-      <div className="max-w-[520px] w-full bg-[#11141c] border border-[#1e2433] rounded-[18px] p-8 sm:p-10 space-y-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
-        <div className="flex items-center gap-2.5">
-          <div className="size-9 rounded-[8px] bg-[#00d4ff] text-[#031018] flex items-center justify-center font-mono font-black text-[14px]">
-            KT
-          </div>
-          <span className="text-[18px] font-bold text-[#f4f7fb]">
-            KT <span className="text-[#00d4ff]">Store</span>
+    <div className={styles.authShell}>
+      <div className={styles.registerCard}>
+        <div className={styles.brandHeader}>
+          <div className={styles.brandBadge}>KT</div>
+          <span className={styles.brandTitle}>
+            KT <span className={styles.brandAccent}>Store</span>
           </span>
         </div>
 
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold text-[#f4f7fb]">
-            Tạo tài khoản KT
-          </h1>
-          <p className="text-[13px] text-[#8b97ae]">
-            Nhập mã <span className="font-mono text-[#00d4ff]">NEWUSER</span> để giảm ngay 8% khi mua hoặc ghép slot tài khoản đầu tiên.
+        <div className={styles.formHeader}>
+          <h1 className={styles.formTitle}>Tạo tài khoản KT</h1>
+          <p className={styles.formSubtitle}>
+            Nhập mã <span className={styles.promoCode}>NEWUSER</span> để giảm ngay 8% khi mua hoặc ghép slot tài khoản đầu tiên.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className={styles.form}>
           <Input
             label="Họ và tên"
             required
@@ -80,30 +77,23 @@ export default function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Tối thiểu 8 ký tự"
           />
-          {error && (
-            <div className="p-3 rounded-[8px] bg-rose-500/12 border border-rose-500/30 text-[12px] text-rose-300">
-              {error}
-            </div>
-          )}
+          {error && <div className={styles.errorBanner}>{error}</div>}
 
           <Button
             type="submit"
             variant="primary"
             size="lg"
             disabled={submitting}
-            className="w-full"
-            rightIcon={<ArrowRight className="size-4" />}
+            className={styles.submitButton}
+            rightIcon={<ArrowRight className={styles.iconSm} />}
           >
             {submitting ? "Đang tạo tài khoản..." : "Đăng ký tài khoản"}
           </Button>
         </form>
 
-        <p className="text-center text-[13px] text-[#8b97ae]">
+        <p className={styles.switchPrompt}>
           Đã có tài khoản?{" "}
-          <Link
-            href="/login"
-            className="text-[#00d4ff] font-semibold hover:underline"
-          >
+          <Link href="/login" className={styles.switchLink}>
             Đăng nhập ngay
           </Link>
         </p>

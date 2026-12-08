@@ -30,3 +30,6 @@ prisma/*.db-wal
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local reports
+KT-Store-Critique-Report.pdf

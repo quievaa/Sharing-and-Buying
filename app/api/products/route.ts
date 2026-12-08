@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import {
   buildProductCreateInput,
   ensureSeeded,
@@ -28,6 +29,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const body = (await request.json()) as Omit<
       DigitalProduct,
       "id" | "reviews" | "rating" | "reviewCount" | "soldCount"

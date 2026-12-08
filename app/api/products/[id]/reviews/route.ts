@@ -1,6 +1,11 @@
+// TypeScript / Next.js 16 route handler — POST /api/products/[id]/reviews (role + verifiedPurchase derived server-side)
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
 import { serializeProduct } from "@/lib/db-helpers";
+
+const MAX_AUTHOR_LENGTH = 60;
+const MAX_COMMENT_LENGTH = 1500;
 
 export async function POST(
   request: Request,
@@ -8,16 +13,18 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
+    const session = await getSessionUser();
     const body = (await request.json()) as {
       author?: string;
-      role?: string;
       rating?: number;
       comment?: string;
-      verifiedPurchase?: boolean;
     };
 
-    const author = body.author?.trim();
-    const comment = body.comment?.trim();
+    const author = (body.author?.trim() || session?.fullName || "").slice(
+      0,
+      MAX_AUTHOR_LENGTH
+    );
+    const comment = body.comment?.trim().slice(0, MAX_COMMENT_LENGTH);
     const rating = Math.min(5, Math.max(1, Math.round(Number(body.rating) || 5)));
 
     if (!author || !comment) {
@@ -31,16 +38,32 @@ export async function POST(
       const existing = await tx.product.findUnique({ where: { id } });
       if (!existing) return null;
 
+      // Never trusted from the client: derived from the session + real delivered orders.
+      const verifiedPurchase = session
+        ? Boolean(
+            await tx.order.findFirst({
+              where: {
+                userId: session.id,
+                status: "DELIVERED",
+                items: { some: { productId: id } },
+              },
+              select: { id: true },
+            })
+          )
+        : false;
+      const role =
+        session?.role === "ADMIN" ? "Quản trị viên KT" : "Khách hàng KT";
+
       await tx.productReview.create({
         data: {
           id: `rv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           productId: id,
           author,
-          role: body.role?.trim() || "Khách hàng KT",
+          role,
           rating,
           date: new Date().toISOString().slice(0, 10),
           comment,
-          verifiedPurchase: Boolean(body.verifiedPurchase),
+          verifiedPurchase,
         },
       });
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { serializeTicket } from "@/lib/db-helpers";
 
 export async function PATCH(
@@ -7,6 +8,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.error) return auth.error;
+
     const { id } = await context.params;
     const body = (await request.json()) as {
       status?: "WAITING_STAFF" | "IN_PROGRESS" | "RESOLVED";

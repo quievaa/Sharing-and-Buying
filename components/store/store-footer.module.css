@@ -1,0 +1,246 @@
+.footer {
+  width: 100%;
+  background-color: var(--color-surface-bg);
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 3.5rem;
+  padding-bottom: 2rem;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .container {
+    padding: 0 3rem;
+  }
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+@media (min-width: 768px) {
+  .topGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .topGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.brandColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .brandColumn {
+    grid-column: span 2 / span 2;
+  }
+}
+
+.brandLink {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brandBadge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-image: linear-gradient(to bottom right, var(--color-brand-primary), #0284c7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-on-primary);
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: -0.05em;
+}
+
+.brandName {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+}
+
+.brandAccent {
+  color: var(--color-brand-primary);
+}
+
+.brandDescription {
+  font-size: 13px;
+  line-height: 1.625;
+  color: var(--color-text-muted);
+  max-width: 24rem;
+}
+
+.contactList {
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.telegramLink {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-text-primary);
+  transition: color 150ms ease;
+}
+
+.telegramLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.contactRow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.contactNoteRow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-text-muted);
+}
+
+.contactIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.telegramText {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.contactEmail {
+  font-size: 13px;
+}
+
+.contactNote {
+  font-size: 12px;
+}
+
+.linkGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.linkGroupTitle {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.footerLink {
+  transition: color 150ms ease;
+}
+
+.footerLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.trustBar {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.trustItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.trustIconBadge {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background-color: rgba(0, 212, 255, 0.1);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-brand-primary);
+}
+
+.trustIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.trustTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.trustSubtitle {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.versionBadge {
+  padding: 0.25rem 0.75rem;
+  background-color: var(--color-surface-card);
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+
+.bottomBar {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 12px;
+}
+
+@media (min-width: 640px) {
+  .bottomBar {
+    flex-direction: row;
+  }
+}
+
+.bottomTagline {
+  color: var(--color-text-subtle);
+}

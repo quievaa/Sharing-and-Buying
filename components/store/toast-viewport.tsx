@@ -3,6 +3,8 @@
 import * as React from "react";
 import { CheckCircle2, Info, AlertCircle, X } from "lucide-react";
 import { useStore } from "@/context/store-context";
+import { cn } from "@/lib/utils";
+import styles from "./toast-viewport.module.css";
 
 export function ToastViewport() {
   const { toasts, dismissToast } = useStore();
@@ -10,28 +12,21 @@ export function ToastViewport() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 left-5 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none">
+    <div className={styles.viewport}>
       {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-[12px] bg-[#11141c]/95 backdrop-blur-md border border-[#2a344a] shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
-        >
+        <div key={toast.id} className={styles.toast}>
           {toast.variant === "error" ? (
-            <AlertCircle className="size-5 text-rose-400 shrink-0 mt-0.5" />
+            <AlertCircle className={cn(styles.icon, styles.iconError)} />
           ) : toast.variant === "info" ? (
-            <Info className="size-5 text-[#00d4ff] shrink-0 mt-0.5" />
+            <Info className={cn(styles.icon, styles.iconInfo)} />
           ) : (
-            <CheckCircle2 className="size-5 text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className={cn(styles.icon, styles.iconSuccess)} />
           )}
 
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold text-[#f4f7fb]">
-              {toast.title}
-            </p>
+          <div className={styles.content}>
+            <p className={styles.title}>{toast.title}</p>
             {toast.description && (
-              <p className="text-[12px] text-[#8b97ae] mt-0.5 line-clamp-2">
-                {toast.description}
-              </p>
+              <p className={styles.description}>{toast.description}</p>
             )}
           </div>
 
@@ -39,9 +34,9 @@ export function ToastViewport() {
             type="button"
             onClick={() => dismissToast(toast.id)}
             aria-label="Đóng thông báo"
-            className="text-[#647087] hover:text-[#f4f7fb] cursor-pointer"
+            className={styles.dismissButton}
           >
-            <X className="size-4" />
+            <X className={styles.dismissIcon} />
           </button>
         </div>
       ))}

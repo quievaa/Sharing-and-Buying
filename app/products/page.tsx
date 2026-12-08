@@ -13,7 +13,9 @@ import { useStore } from "@/context/store-context";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { AccountCategory, AccountPlanType } from "@/types/store";
+import styles from "./page.module.css";
 
 const CATEGORIES: { id: "ALL" | AccountCategory; label: string }[] = [
   { id: "ALL", label: "Tất cả danh mục" },
@@ -129,42 +131,38 @@ function ProductsCatalogContent() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#06070a] text-[#f4f7fb] py-10 px-5 lg:px-12">
-      <div className="max-w-[1380px] mx-auto space-y-8">
+    <div className={styles.page}>
+      <div className={styles.container}>
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#1e2433]">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono font-bold tracking-widest text-[#00d4ff] uppercase">
-                KHO TÀI KHOẢN BẢN QUYỀN
-              </span>
+        <div className={styles.header}>
+          <div className={styles.headerInfo}>
+            <div className={styles.eyebrowRow}>
+              <span className={styles.eyebrow}>KHO TÀI KHOẢN BẢN QUYỀN</span>
               {onlyFlashSale && (
                 <Badge variant="warning" size="sm">
-                  <Zap className="size-3 fill-amber-400" /> FLASH SALE
+                  <Zap className={styles.flashIcon} /> FLASH SALE
                 </Badge>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <h1 className={styles.title}>
               Danh sách gói tài khoản công nghệ
             </h1>
-            <p className="text-[14px] text-[#8b97ae]">
+            <p className={styles.subtitle}>
               Hiển thị{" "}
-              <span className="font-mono font-bold text-[#00d4ff]">
-                {filtered.length}
-              </span>{" "}
-              / {products.length} gói tài khoản sẵn sàng kích hoạt
+              <span className={styles.countHighlight}>{filtered.length}</span> /{" "}
+              {products.length} gói tài khoản sẵn sàng kích hoạt
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label htmlFor="sort-select" className="text-[12px] text-[#8b97ae]">
+          <div className={styles.sortControl}>
+            <label htmlFor="sort-select" className={styles.sortLabel}>
               Sắp xếp:
             </label>
             <select
               id="sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="h-10 px-3 py-2 leading-normal rounded-[8px] bg-[#11141c] border border-[#232a3c] text-[13px] text-[#f4f7fb] outline-none focus:border-[#00d4ff]"
+              className={styles.sortSelect}
             >
               <option value="BESTSELLER">Bán chạy nhất</option>
               <option value="PRICE_ASC">Giá thấp đến cao</option>
@@ -175,57 +173,54 @@ function ProductsCatalogContent() {
         </div>
 
         {/* Two-column Catalog */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className={styles.catalogGrid}>
           {/* Sidebar */}
-          <aside className="lg:col-span-3 bg-[#11141c] border border-[#1e2433] rounded-[14px] p-5 space-y-6 lg:sticky lg:top-[100px]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1e2433]">
-              <div className="flex items-center gap-2 text-[14px] font-bold text-[#f4f7fb]">
-                <SlidersHorizontal className="size-4 text-[#00d4ff]" />
+          <aside className={styles.sidebar}>
+            <div className={styles.sidebarHeader}>
+              <div className={styles.sidebarTitle}>
+                <SlidersHorizontal className={styles.sidebarIcon} />
                 <span>Bộ lọc tài khoản</span>
               </div>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-[12px] text-[#8b97ae] hover:text-[#00d4ff] inline-flex items-center gap-1 cursor-pointer"
+                className={styles.resetButton}
               >
-                <RotateCcw className="size-3.5" />
+                <RotateCcw className={styles.resetIcon} />
                 Đặt lại
               </button>
             </div>
 
             {/* Search */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#647087]">
+            <div className={styles.filterGroup}>
+              <label className={styles.filterLabel}>
                 Tên dịch vụ / ứng dụng
               </label>
-              <div className="relative">
-                <Search className="size-4 text-[#647087] absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className={styles.searchWrapper}>
+                <Search className={styles.searchIcon} />
                 <input
                   type="text"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Gemini Pro, 2TB..."
-                  className="w-full h-10 pl-9 pr-3 rounded-[8px] bg-[#0b0e14] border border-[#232a3c] text-[13px] text-[#f4f7fb] placeholder:text-[#647087] outline-none focus:border-[#00d4ff]"
+                  className={styles.searchInput}
                 />
               </div>
             </div>
 
             {/* Category */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#647087]">
-                Danh mục
-              </p>
-              <div className="space-y-1">
+            <div className={styles.filterGroup}>
+              <p className={styles.filterLabel}>Danh mục</p>
+              <div className={styles.categoryList}>
                 {CATEGORIES.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setCategory(c.id)}
-                    className={`w-full text-left px-3 py-2 rounded-[8px] text-[13px] transition-colors cursor-pointer ${
-                      category === c.id
-                        ? "bg-[#00d4ff]/15 text-[#00d4ff] font-semibold border border-[#00d4ff]/30"
-                        : "text-[#94a3b8] hover:bg-[#171b26] hover:text-[#f4f7fb]"
-                    }`}
+                    className={cn(
+                      styles.categoryButton,
+                      category === c.id && styles.categoryButtonActive
+                    )}
                   >
                     {c.label}
                   </button>
@@ -234,22 +229,17 @@ function ProductsCatalogContent() {
             </div>
 
             {/* Plan Type */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#647087]">
-                Hình thức tài khoản
-              </p>
-              <div className="space-y-1.5">
+            <div className={styles.filterGroup}>
+              <p className={styles.filterLabel}>Hình thức tài khoản</p>
+              <div className={styles.radioList}>
                 {PLAN_TYPES.map((pt) => (
-                  <label
-                    key={pt.id}
-                    className="flex items-center gap-2.5 text-[13px] text-[#cbd5e1] cursor-pointer py-1"
-                  >
+                  <label key={pt.id} className={styles.radioLabel}>
                     <input
                       type="radio"
                       name="planType"
                       checked={planType === pt.id}
                       onChange={() => setPlanType(pt.id)}
-                      className="accent-[#00d4ff]"
+                      className={styles.radioInput}
                     />
                     <span>{pt.label}</span>
                   </label>
@@ -258,22 +248,17 @@ function ProductsCatalogContent() {
             </div>
 
             {/* Price */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#647087]">
-                Khoảng giá
-              </p>
-              <div className="space-y-1.5">
+            <div className={styles.filterGroup}>
+              <p className={styles.filterLabel}>Khoảng giá</p>
+              <div className={styles.radioList}>
                 {PRICE_RANGES.map((r) => (
-                  <label
-                    key={r.id || "all"}
-                    className="flex items-center gap-2.5 text-[13px] text-[#cbd5e1] cursor-pointer py-1"
-                  >
+                  <label key={r.id || "all"} className={styles.radioLabel}>
                     <input
                       type="radio"
                       name="priceRange"
                       checked={priceRange === r.id}
                       onChange={() => setPriceRange(r.id)}
-                      className="accent-[#00d4ff]"
+                      className={styles.radioInput}
                     />
                     <span>{r.label}</span>
                   </label>
@@ -282,43 +267,43 @@ function ProductsCatalogContent() {
             </div>
 
             {/* Quick toggles */}
-            <div className="space-y-2.5 pt-3 border-t border-[#1e2433]">
-              <label className="flex items-center justify-between text-[13px] text-[#cbd5e1] cursor-pointer">
-                <span className="inline-flex items-center gap-1.5">
-                  <Zap className="size-3.5 text-amber-400" />
+            <div className={styles.toggleSection}>
+              <label className={styles.toggleLabel}>
+                <span className={styles.toggleText}>
+                  <Zap className={styles.toggleFlashIcon} />
                   Đang Flash Sale
                 </span>
                 <input
                   type="checkbox"
                   checked={onlyFlashSale}
                   onChange={(e) => setOnlyFlashSale(e.target.checked)}
-                  className="accent-[#00d4ff] size-4"
+                  className={styles.toggleCheckbox}
                 />
               </label>
-              <label className="flex items-center justify-between text-[13px] text-[#cbd5e1] cursor-pointer">
+              <label className={styles.toggleLabel}>
                 <span>Giao tự động 30 giây</span>
                 <input
                   type="checkbox"
                   checked={onlyAuto30s}
                   onChange={(e) => setOnlyAuto30s(e.target.checked)}
-                  className="accent-[#00d4ff] size-4"
+                  className={styles.toggleCheckbox}
                 />
               </label>
             </div>
           </aside>
 
           {/* Grid */}
-          <div className="lg:col-span-9">
+          <div className={styles.resultsColumn}>
             {filtered.length === 0 ? (
-              <div className="bg-[#11141c] border border-[#1e2433] rounded-[14px] p-12 text-center space-y-4">
-                <div className="size-14 rounded-full bg-[#0b0e14] border border-[#1e2433] mx-auto flex items-center justify-center text-[#647087]">
-                  <PackageSearch className="size-6" />
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIconBox}>
+                  <PackageSearch className={styles.emptyIcon} />
                 </div>
-                <div className="space-y-1">
-                  <h3 className="text-[16px] font-bold text-[#f4f7fb]">
+                <div className={styles.emptyCopy}>
+                  <h3 className={styles.emptyTitle}>
                     Không tìm thấy gói tài khoản phù hợp
                   </h3>
-                  <p className="text-[13px] text-[#8b97ae]">
+                  <p className={styles.emptySubtitle}>
                     Thử bỏ bớt điều kiện lọc hoặc tìm kiếm với từ khóa khác.
                   </p>
                 </div>
@@ -327,7 +312,7 @@ function ProductsCatalogContent() {
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className={styles.productGrid}>
                 {filtered.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -344,7 +329,7 @@ export default function ProductsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="min-h-screen bg-[#06070a] p-12 text-center text-[#8b97ae]">
+        <div className={styles.loadingFallback}>
           Đang tải kho tài khoản...
         </div>
       }
